@@ -164,7 +164,7 @@
         '</div>';
     } else {
       body =
-        '<h2>Masuk ke WMS Kain Tekstil</h2>' +
+        '<h2>Masuk ke PT BUDI AGUNG SENTOSA</h2><p class="hint" style="margin-top:0">Warehouse System</p>' +
         '<div class="card">' +
         '<div class="grid">' +
         '<label>Email<input id="au_em" type="email" autocomplete="email" placeholder="nama@contoh.com"></label>' +
