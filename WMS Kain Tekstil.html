@@ -11,7 +11,9 @@
 :root[data-theme="dark"]{--bg:#121817;--sf:#1a2220;--tx:#e6ecea;--mu:#9aa8a5;--bd:#2e3b38;--ac:#4cc2b5;--act:#07201d;--wr:#f0a35e;--er:#ff8a80;--ok:#6fd08f;--ch:#243230}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;text-transform:uppercase}
+input,select,textarea,button{text-transform:uppercase}
+input[type="email"],input[type="password"]{text-transform:none}
 header{padding:18px 16px 8px;max-width:1000px;margin:0 auto}
 h1{margin:0;font:700 22px/1.2 Georgia,"Times New Roman",serif}
 header p{margin:2px 0 0;color:var(--mu);font-size:13px}
