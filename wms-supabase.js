@@ -488,7 +488,8 @@
     canEdit: function () { return Promise.resolve(!!currentStaff.is_admin); },
     can: function (perm) {
       if (perm === 'data.write') {
-        return Promise.resolve(!!(currentStaff.is_admin || (currentStaff.roles && currentStaff.roles.length > 0)));
+        var writable = (currentStaff.roles || []).filter(function (r) { return r !== 'backup'; });
+        return Promise.resolve(!!(currentStaff.is_admin || writable.length > 0));
       }
       return Promise.resolve(true);
     },
