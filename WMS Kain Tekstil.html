@@ -160,7 +160,7 @@ function say(t,e){note={t:t,e:e};render()}
 function tabs(){$('nav').innerHTML=TABS.filter(function(t){return tabOK(t[0])}).map(function(t){return (t[0]==='in'||t[0]==='lbl'?'<span class="nsep" aria-hidden="true"></span>':'')+'<button class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='users'&&pendingReq()?' ('+pendingReq()+')':'')+'</button>'}).join('')}
 function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
 function render(){
- if(!nosync){syncDraft();chkSync();edSync();inEdSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
+ if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
  tabs();
  var h=note?'<div class="msg'+(note.e?' e':'')+'" role="status">'+esc(note.t)+'</div>':'';
  if(!tabOK(tab)){var ft=TABS.filter(function(t){return tabOK(t[0])})[0];if(ft)tab=ft[0]}
@@ -662,19 +662,133 @@ function vRak(){
  var h='<h2>Masuk rak dan pindah rak</h2><p class="hint">Roll baru dari Inbound ditempatkan lewat tabel di bawah atau dengan scanner. Roll yang sudah berada di rak bisa dipindah ke rak lain (scan, atau manual di bagian Pindah rak). Satu baris tabel mewakili satu item barang. Isi lokasi rak dan jumlah PCS yang ditempatkan. Jika PCS tidak muat atau tidak cukup di satu rak, klik + Rak lain untuk menaruh sisanya di rak berbeda. Format lokasi: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2; blok dan jumlah rak mengikuti tata letak gudang. Maksimal '+CAP+' jenis kain per lokasi.</p>';
  h+=rkDatalist();
  h+=scanPanel();
- if(!gs.length)return h+'<div class="empty">Tidak ada roll yang menunggu penempatan.</div>'+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
+ if(!gs.length)return h+'<div class="empty">Tidak ada roll yang menunggu penempatan.</div>'+mpCard()+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
  h+='<div class="card" id="rk_wrap"><div class="tw"><table style="min-width:900px"><tr><th>No. IN</th><th>No. SJ</th><th>Barang</th><th>Lot</th><th>PCS menunggu</th><th>Jumlah</th><th>Penempatan rak (rak + PCS)</th></tr>'+gs.map(function(g){
   var L=rkLines(g),q=g.rolls.reduce(function(a,r){return a+r.m},0);
   return '<tr><td>'+esc(g.inNo)+'</td><td>'+esc(g.sj)+'</td><td>'+esc(g.b)+'</td><td>'+esc(g.lot)+'</td><td>'+g.rolls.length+'</td><td>'+fmt(q)+' '+g.u+'</td><td>'+L.map(function(l,n){
    return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><input id="kr_'+g.id+'_'+n+'" list="rk" placeholder="Rak A-01-1" value="'+esc(l.rak)+'" style="min-width:110px" oninput="rkCalc(\''+g.id+'\')" aria-label="Rak '+(n+1)+' '+esc(g.b)+'"><input id="kp_'+g.id+'_'+n+'" type="number" min="1" max="'+g.rolls.length+'" value="'+esc(String(l.pcs))+'" style="width:80px" oninput="rkCalc(\''+g.id+'\')" aria-label="PCS rak '+(n+1)+' '+esc(g.b)+'"><span class="hint">PCS</span>'+(L.length>1?'<button class="btn s" style="margin:0;padding:5px 8px" onclick="rkDel(\''+g.id+'\','+n+')" aria-label="Hapus rak '+(n+1)+'">Hapus</button>':'')+'</div>'}).join('')+'<button class="btn g" style="margin:2px 0 0" onclick="rkAdd(\''+g.id+'\')">+ Rak lain</button> <span id="rs_'+g.id+'">'+rkSisaTxt(g,L)+'</span></td></tr>'}).join('')+'</table></div><button class="btn" onclick="putaway()">Simpan penempatan rak</button></div>';
- return h+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
+ return h+mpCard()+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
+}
+/* ===== Mapping (update barang di rak) ===== */
+var MP={rak:'',show:false,ket:'',ed:{}};
+function mpSync(){
+ if($('mp_rak'))MP.rak=v('mp_rak').toUpperCase();
+ if($('mp_ket'))MP.ket=v('mp_ket');
+ Object.keys(MP.ed).forEach(function(id){
+  var e=MP.ed[id];
+  if($('mp_c_'+id))e.kode=v('mp_c_'+id);
+  if($('mp_k_'+id))e.kain=v('mp_k_'+id);
+  if($('mp_w_'+id))e.warna=v('mp_w_'+id);
+  if($('mp_l_'+id))e.lot=v('mp_l_'+id);
+  if($('mp_m_'+id))e.m=v('mp_m_'+id);
+  if($('mp_u_'+id))e.u=v('mp_u_'+id);
+  if($('mp_r_'+id))e.rak=v('mp_r_'+id).toUpperCase();
+ });
+}
+function mpLoadRak(rk){
+ var err=rackErr(rk);if(err)return say(err,1);
+ MP.rak=rk;MP.show=true;MP.ed={};DT['Mapping update isi rak']=true;
+ S.rolls.filter(function(r){return r.rak===rk&&(r.st==='instock'||r.st==='reserved')}).forEach(function(r){
+  MP.ed[r.id]={kode:r.kode||'',kain:r.kain||'',warna:r.warna||'',lot:r.lot||'',m:String(r.m),u:U(r),rak:r.rak};
+ });
+ note=null;nosync=true;render();
+}
+function mpShow(){mpSync();nosync=true;mpLoadRak(MP.rak)}
+function mpOpen(rk){nosync=true;mpLoadRak(rk)}
+function mpUnplace(id){
+ if(!hasRole('rak'))return deny('rak');
+ mpSync();nosync=true;
+ var r=rl(id);if(!r||r.st!=='instock')return say('Hanya roll berstatus Tersedia yang bisa dilepas dari rak.',1);
+ var from=r.rak;r.rak='';r.st='receiving';delete MP.ed[id];
+ logAdd('Mapping: lepas dari rak '+from,r,{po:'Mapping',pl:MP.ket||from,no:'-'});
+ say('Roll '+id+' dilepas dari rak '+from+' dan kembali ke daftar menunggu penempatan.');
+}
+function mpAddRecv(){
+ if(!hasRole('rak'))return deny('rak');
+ mpSync();nosync=true;
+ var id=v('mp_add');if(!id)return say('Pilih roll yang akan dimasukkan ke rak '+MP.rak+'.',1);
+ var r=rl(id);if(!r||r.st!=='receiving')return say('Roll '+id+' tidak lagi berstatus menunggu penempatan.',1);
+ var err=rackErr(MP.rak);if(err)return say(err,1);
+ if(!capOK(MP.rak,[r]))return say('Rak '+MP.rak+' sudah penuh ('+CAP+' jenis kain).',1);
+ r.rak=MP.rak;r.st='instock';
+ MP.ed[r.id]={kode:r.kode||'',kain:r.kain||'',warna:r.warna||'',lot:r.lot||'',m:String(r.m),u:U(r),rak:r.rak};
+ logAdd('Mapping: masuk rak '+MP.rak,r,{po:'Mapping',pl:MP.ket||MP.rak,no:'-'});
+ say('Roll '+id+' ('+lb(r)+') dimasukkan ke rak '+MP.rak+'.');
+}
+function mpSave(){
+ if(!hasRole('rak'))return deny('rak');
+ mpSync();nosync=true;
+ var rs=S.rolls.filter(function(r){return r.rak===MP.rak&&(r.st==='instock'||r.st==='reserved')});
+ if(!rs.length)return say('Tidak ada roll di rak '+MP.rak+'.',1);
+ var moves=[],updates=[],bad='';
+ rs.forEach(function(r){
+  var e=MP.ed[r.id];if(!e)return;
+  var nr=String(e.rak||'').trim().toUpperCase();
+  var re=rackErr(nr);if(re){bad=bad||('Roll '+r.id+': '+re);return}
+  if(r.st==='instock'){
+   var nm2=parseFloat(e.m);
+   if(!e.kain.trim()||!(nm2>0)){bad=bad||('Roll '+r.id+': nama barang dan qty (> 0) wajib diisi.');return}
+  }
+  var changed=[];
+  if(nr!==r.rak)changed.push('rak '+r.rak+'->'+nr);
+  if(r.st==='instock'){
+   var nk=matchKain(e.kain),nmv=r2(parseFloat(e.m));
+   if((r.kode||'')!==e.kode)changed.push('kode '+(r.kode||'-')+'->'+(e.kode||'-'));
+   if(r.kain!==nk)changed.push('nama '+r.kain+'->'+nk);
+   if((r.warna||'')!==e.warna)changed.push('warna '+(r.warna||'-')+'->'+(e.warna||'-'));
+   if((r.lot||'')!==e.lot)changed.push('lot '+(r.lot||'-')+'->'+(e.lot||'-'));
+   if(r.m!==nmv)changed.push('qty '+r.m+'->'+nmv);
+   if(U(r)!==e.u)changed.push('satuan '+U(r)+'->'+e.u);
+  }
+  if(changed.length){
+   updates.push({r:r,e:e,nr:nr,ch:changed});
+   if(nr!==r.rak)moves.push({r:r,to:nr});
+  }
+ });
+ if(bad)return say(bad,1);
+ if(!updates.length)return say('Tidak ada perubahan pada rak '+MP.rak+'.',1);
+ var byDest={};
+ moves.forEach(function(mv){byDest[mv.to]=byDest[mv.to]||[];byDest[mv.to].push(mv.r)});
+ var fullRk=Object.keys(byDest).filter(function(to){return !capOK(to,byDest[to])});
+ if(fullRk.length)return say('Batas '+CAP+' jenis kain terlampaui di rak '+fullRk.join(', ')+'.',1);
+ updates.forEach(function(u){
+  var r=u.r,e=u.e;
+  if(r.st==='instock'){
+   r.kode=e.kode||'';r.kain=matchKain(e.kain);r.warna=e.warna||'';r.lot=e.lot||'';r.m=r2(parseFloat(e.m));r.u=e.u||'Meter';
+  }
+  r.rak=u.nr;
+  logAdd('Mapping: '+u.ch.join(', '),r,{po:'Mapping',pl:MP.ket||MP.rak,no:'-'});
+  if(u.nr!==MP.rak)delete MP.ed[r.id];
+ });
+ say(updates.length+' roll di rak '+MP.rak+' berhasil diperbarui.');
+}
+function mpCard(){
+ var h='<h2 class="sec">Mapping (update isi rak)</h2><div class="card"><p class="hint">Pilih lokasi rak untuk melihat dan memperbarui barang yang ada di rak tersebut (ubah kode, nama barang, warna, lot, qty, satuan, pindah rak, lepas dari rak, atau masukkan roll menunggu ke rak ini). Roll yang sedang dialokasikan order hanya bisa diubah lokasi raknya.</p><div class="grid"><label>Lokasi rak<input id="mp_rak" list="rk" placeholder="A-01-1" value="'+esc(MP.rak)+'"></label></div><button class="btn" onclick="mpShow()">Tampilkan isi rak</button>';
+ if(MP.show&&MP.rak){
+  var rs=S.rolls.filter(function(r){return r.rak===MP.rak&&(r.st==='instock'||r.st==='reserved')}).sort(function(a,b){return a.id>b.id?1:-1});
+  var recv=S.rolls.filter(function(r){return r.st==='receiving'}).sort(function(a,b){return a.id>b.id?1:-1});
+  var o=occ()[MP.rak],jn=o?Object.keys(o.t).length:0;
+  h+='<div style="margin-top:10px"><b>Rak '+esc(MP.rak)+'</b> &mdash; '+rs.length+' roll, '+jn+' / '+CAP+' jenis kain</div>';
+  if(recv.length){
+   h+='<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:220px">Tambah roll menunggu ke rak '+esc(MP.rak)+'<select id="mp_add"><option value="">-- Pilih roll menunggu --</option>'+recv.map(function(r){return '<option value="'+r.id+'">'+r.id+' | '+esc(lb(r))+' ('+r.m+' '+U(r)+')</option>'}).join('')+'</select></label><button class="btn g" style="margin:0" onclick="mpAddRecv()">+ Masukkan ke rak</button></div>';
+  }
+  if(!rs.length)h+='<div class="empty" style="margin-top:8px">Rak '+esc(MP.rak)+' masih kosong.</div>';
+  else{
+   h+='<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:960px"><tr><th>Roll</th><th>Kode</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty</th><th>Satuan</th><th>Rak</th><th>Status</th><th></th></tr>'+rs.map(function(r){
+    var e=MP.ed[r.id]||(MP.ed[r.id]={kode:r.kode||'',kain:r.kain||'',warna:r.warna||'',lot:r.lot||'',m:String(r.m),u:U(r),rak:r.rak});
+    var lk=(r.st==='reserved');
+    return '<tr><td><b>'+esc(r.id)+'</b></td><td>'+(lk?esc(r.kode||'-'):'<input id="mp_c_'+r.id+'" value="'+esc(e.kode)+'" style="min-width:85px">')+'</td><td>'+(lk?esc(r.kain):'<input id="mp_k_'+r.id+'" list="dl_km" value="'+esc(e.kain)+'" style="min-width:140px">')+'</td><td>'+(lk?esc(r.warna||'-'):'<input id="mp_w_'+r.id+'" value="'+esc(e.warna)+'" style="min-width:80px">')+'</td><td>'+(lk?esc(r.lot||'-'):'<input id="mp_l_'+r.id+'" value="'+esc(e.lot)+'" style="min-width:75px">')+'</td><td>'+(lk?fmt(r.m):'<input id="mp_m_'+r.id+'" type="number" min="0.01" step="any" value="'+esc(e.m)+'" style="width:85px">')+'</td><td>'+(lk?esc(U(r)):'<select id="mp_u_'+r.id+'" style="min-width:80px">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===e.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td><input id="mp_r_'+r.id+'" list="rk" value="'+esc(e.rak)+'" style="width:95px"></td><td><span class="tag '+(lk?'w':'o')+'">'+(lk?'Dialokasikan':'Tersedia')+'</span></td><td>'+(lk?'':'<button class="btn s" style="margin:0;padding:5px 8px" onclick="mpUnplace(\''+r.id+'\')">Lepas</button>')+'</td></tr>'}).join('')+'</table></div>';
+   h+='<div class="grid" style="margin-top:8px"><label>Catatan mapping (opsional)<input id="mp_ket" value="'+esc(MP.ket)+'" placeholder="Contoh: koreksi data fisik di rak"></label></div><button class="btn" onclick="mpSave()">Simpan perubahan mapping</button>';
+  }
+ }
+ return h+'</div>';
 }
 var CAP=20,RK={};
 function jk(r){return (r.kode||(r.kain+'|'+r.warna)).toLowerCase()}
 function occ(){var o={};S.rolls.forEach(function(r){if(r.rak&&(r.st==='instock'||r.st==='reserved')){var e=o[r.rak]=o[r.rak]||{t:{},n:0};e.t[jk(r)]=1;e.n++}});return o}
 function rakMap(){
  var o=occ(),k=Object.keys(o).sort();
- return '<h2 class="sec">Isi rak (maksimal '+CAP+' jenis kain per lokasi)</h2>'+(k.length?'<div class="card tw"><table><tr><th>Lokasi</th><th>Jenis kain</th><th>Sisa jenis</th><th>Total roll</th><th>Status</th></tr>'+k.map(function(x){var j=Object.keys(o[x].t).length,f=j>=CAP;return '<tr><td>'+x+'</td><td>'+j+' / '+CAP+'</td><td>'+(CAP-j)+'</td><td>'+o[x].n+'</td><td><span class="tag '+(f?'e':j>=CAP*0.8?'w':'o')+'">'+(f?'Penuh':'Tersedia')+'</span></td></tr>'}).join('')+'</table></div><p class="hint">Jenis kain dihitung dari Kode Barang (jika kode kosong, dari nama kain dan warna). Jumlah roll per jenis tidak dibatasi.</p>':'<div class="empty">Belum ada rak terisi.</div>');
+ return '<h2 class="sec">Isi rak (maksimal '+CAP+' jenis kain per lokasi)</h2>'+(k.length?'<div class="card tw"><table><tr><th>Lokasi</th><th>Jenis kain</th><th>Sisa jenis</th><th>Total roll</th><th>Status</th><th></th></tr>'+k.map(function(x){var j=Object.keys(o[x].t).length,f=j>=CAP;return '<tr><td>'+x+'</td><td>'+j+' / '+CAP+'</td><td>'+(CAP-j)+'</td><td>'+o[x].n+'</td><td><span class="tag '+(f?'e':j>=CAP*0.8?'w':'o')+'">'+(f?'Penuh':'Tersedia')+'</span></td><td><button class="btn g" style="margin:0" onclick="mpOpen(\''+escJs(x)+'\')">Mapping</button></td></tr>'}).join('')+'</table></div><p class="hint">Jenis kain dihitung dari Kode Barang (jika kode kosong, dari nama kain dan warna). Jumlah roll per jenis tidak dibatasi.</p>':'<div class="empty">Belum ada rak terisi.</div>');
 }
 function putaway(){if(!hasRole('rak'))return deny('rak');
  rkSync();
