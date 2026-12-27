@@ -160,7 +160,7 @@ function say(t,e){note={t:t,e:e};render()}
 function tabs(){$('nav').innerHTML=TABS.filter(function(t){return tabOK(t[0])}).map(function(t){return (t[0]==='in'||t[0]==='lbl'?'<span class="nsep" aria-hidden="true"></span>':'')+'<button class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='users'&&pendingReq()?' ('+pendingReq()+')':'')+'</button>'}).join('')}
 function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
 function render(){
- if(!nosync){syncDraft();chkSync();edSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
+ if(!nosync){syncDraft();chkSync();edSync();inEdSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
  tabs();
  var h=note?'<div class="msg'+(note.e?' e':'')+'" role="status">'+esc(note.t)+'</div>':'';
  if(!tabOK(tab)){var ft=TABS.filter(function(t){return tabOK(t[0])})[0];if(ft)tab=ft[0]}
@@ -209,6 +209,7 @@ function delRow(i){
  note=null;nosync=true;render();
 }
 function vIn(){
+ if(INED.no)return inEditView();
  var h='<h2>Inbound: terima dan cek surat jalan</h2><p class="hint">Satu No. SJ dapat berisi hingga '+MAXI+' item barang. Cek fisik dilakukan per item, selisih roll atau jumlah ditampilkan sebelum diterima. Foto barang fisik dan foto barcode tiap item: pilih Baru (unggah foto) atau Sudah ada (langsung lanjut tanpa unggah).</p><div class="card"><span class="hint">Nomor barang masuk berikutnya (urut otomatis, kembali ke 0001 tiap ganti bulan atau tahun)</span><div class="big">'+nextIN()+'</div></div>';
  h+='<div class="card"><b>Daftarkan SJ baru</b><div class="grid"><label>No. SJ<input id="s_no" value="'+esc(dh.no)+'"></label><label>Supplier<input id="s_sup" value="'+esc(dh.sup)+'"></label></div>';
  h+=impCard();
@@ -224,10 +225,166 @@ function vIn(){
    var id=k+'_'+i,sel='selisih(\''+id+'\','+x.roll+','+x.qty+')',rv=ACT['a_r'+id]!=null?ACT['a_r'+id]:x.roll,mv=ACT['a_m'+id]!=null?ACT['a_m'+id]:x.qty,df=[];
    if(+rv!==x.roll)df.push('roll '+(+rv-x.roll>0?'+':'')+(+rv-x.roll));
    if(+mv!==x.qty)df.push(x.u+' '+(+mv-x.qty>0?'+':'')+(+mv-x.qty));
-   return '<tr><td>'+(i+1)+'</td><td>'+esc(lb(x))+(x.lot?', lot '+esc(x.lot):'')+'</td><td>'+x.roll+' roll / '+fmt(x.qty)+' '+x.u+'</td><td><input id="a_r'+id+'" aria-label="Roll diterima '+(i+1)+'" type="number" min="0" value="'+esc(rv)+'" oninput="'+sel+'"></td><td><input id="a_m'+id+'" aria-label="Jumlah diterima '+(i+1)+'" type="number" min="0" value="'+esc(mv)+'" oninput="'+sel+'"></td>'+fotoCells(id,i,x)+'<td id="d'+id+'" data-u="'+x.u+'" class="hint" style="'+(df.length?'color:var(--wr)':'')+'">'+(df.length?'Selisih: '+esc(df.join(', ')):'Sesuai SJ')+'</td></tr>'}).join('')+'</table></div><p class="hint">Isi 0 pada roll dan jumlah jika item tidak diterima (foto tidak diperlukan untuk item itu).</p><button class="btn" onclick="terima(\''+sj+'\')">Terima dan buat label roll</button> <button class="btn s" onclick="tolakSJ(\''+sj+'\')">Tolak SJ</button></div>'}).join(''):'<div class="empty">Tidak ada SJ yang menunggu.</div>';
+   return '<tr><td>'+(i+1)+'</td><td>'+esc(lb(x))+(x.lot?', lot '+esc(x.lot):'')+'</td><td>'+x.roll+' roll / '+fmt(x.qty)+' '+x.u+'</td><td><input id="a_r'+id+'" aria-label="Roll diterima '+(i+1)+'" type="number" min="0" value="'+esc(rv)+'" oninput="'+sel+'"></td><td><input id="a_m'+id+'" aria-label="Jumlah diterima '+(i+1)+'" type="number" min="0" value="'+esc(mv)+'" oninput="'+sel+'"></td>'+fotoCells(id,i,x)+'<td id="d'+id+'" data-u="'+x.u+'" class="hint" style="'+(df.length?'color:var(--wr)':'')+'">'+(df.length?'Selisih: '+esc(df.join(', ')):'Sesuai SJ')+'</td></tr>'}).join('')+'</table></div><p class="hint">Isi 0 pada roll dan jumlah jika item tidak diterima (foto tidak diperlukan untuk item itu).</p><button class="btn" onclick="terima(\''+sj+'\')">Terima dan buat label roll</button> <button class="btn g" onclick="inEditOpen(\''+sj+'\')">Edit SJ</button> <button class="btn s" onclick="tolakSJ(\''+sj+'\')">Tolak SJ</button>'+(s.edits&&s.edits.length?'<div class="hint" style="margin-top:6px">Pernah diedit '+s.edits.length+'x (terakhir: '+esc(s.edits[0].w)+' — '+esc(s.edits[0].ket)+')</div>':'')+'</div>'}).join(''):'<div class="empty">Tidak ada SJ yang menunggu.</div>';
  var dn=S.sjs.filter(function(s){return s.inNo});
- if(dn.length)h+='<h2 class="sec">Riwayat barang masuk</h2><div class="card tw"><table><tr><th>No. IN</th><th>No. SJ</th><th>Supplier</th><th>Item</th><th>Roll diterima</th><th>Foto</th><th>Diterima oleh</th></tr>'+dn.slice().reverse().map(function(s){var it=itemsOf(s);return '<tr><td>'+esc(s.inNo)+'</td><td>'+esc(s.no)+'</td><td>'+esc(s.sup)+'</td><td>'+it.length+'</td><td>'+(s.rcv!=null?s.rcv:it.reduce(function(a,x){return a+x.roll},0))+'</td><td>'+(it.some(function(x){return x.fF||x.fB})?'<button class="btn g" style="margin:0" onclick="lihatFoto(\''+escJs(s.no)+'\')">Lihat foto</button>':'-')+'</td><td>'+esc(nm(s.by))+'</td></tr>'}).join('')+'</table></div>';
+ if(dn.length)h+='<h2 class="sec">Riwayat barang masuk</h2><div class="card tw"><table><tr><th>No. IN</th><th>No. SJ</th><th>Supplier</th><th>Item</th><th>Roll diterima</th><th>Foto</th><th>Diterima oleh</th><th></th></tr>'+dn.slice().reverse().map(function(s){var it=itemsOf(s),sj=escJs(s.no);return '<tr><td>'+esc(s.inNo)+'</td><td>'+esc(s.no)+'</td><td>'+esc(s.sup)+'</td><td>'+it.length+'</td><td>'+(s.rcv!=null?s.rcv:it.reduce(function(a,x){return a+x.roll},0))+'</td><td>'+(it.some(function(x){return x.fF||x.fB})?'<button class="btn g" style="margin:0" onclick="lihatFoto(\''+sj+'\')">Lihat foto</button>':'-')+'</td><td>'+esc(nm(s.by))+(s.edits&&s.edits.length?' <span class="tag w">edit '+s.edits.length+'x</span>':'')+'</td><td><button class="btn g" style="margin:0" onclick="inEditOpen(\''+sj+'\')">Edit</button></td></tr>'}).join('')+'</table></div>';
+ h+=secForm();
  return h;
+}
+/* ===== Edit Inbound (wajib kode keamanan Admin) ===== */
+var SEC={},INED={no:'',sup:'',items:[],ket:'',pin:''};
+function secGet(){return SH?SEC:(S.sec||{})}
+async function secHash(pin){
+ var s='wms-in-sec:'+String(pin||'');
+ try{
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+   var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+   return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('');
+  }
+ }catch(e){}
+ var h1=2166136261;for(var i=0;i<s.length;i++){h1^=s.charCodeAt(i);h1=Math.imul(h1,16777619)}
+ return 'f'+((h1>>>0).toString(16));
+}
+function secForm(){
+ if(!isAdmin())return '';
+ var sc=secGet();
+ return '<h2 class="sec">Kode keamanan edit Inbound (Admin)</h2><div class="card"><p class="hint">Staf Inbound wajib memasukkan kode keamanan ini setiap kali mengedit data SJ untuk mencegah kesalahan atau perubahan tanpa izin Admin. Status: <b>'+(sc&&sc.hash?'Sudah diatur'+(sc.updatedAt?' ('+esc(sc.updatedAt)+')':''):'Belum diatur')+'</b>.</p><div class="grid"><label>Kode keamanan baru (min. 4 karakter)<input id="sc_p1" type="password" autocomplete="new-password"></label><label>Ulangi kode keamanan<input id="sc_p2" type="password" autocomplete="new-password"></label></div><button class="btn" onclick="secSave()">Simpan kode keamanan</button></div>';
+}
+async function secSave(){
+ if(!isAdmin())return deny('admin');
+ var p1=v('sc_p1'),p2=v('sc_p2');nosync=true;
+ if(p1.length<4)return say('Kode keamanan minimal 4 karakter.',1);
+ if(p1!==p2)return say('Ulangi kode keamanan tidak cocok.',1);
+ var obj={hash:await secHash(p1),updatedAt:new Date().toLocaleString('id-ID'),by:UID};
+ if(SH){
+  try{await DBX.doc('config/security').set(obj)}catch(e){return say('Gagal menyimpan kode keamanan: '+((e&&e.code)||(e&&e.message)),1)}
+  SEC=obj;
+ }else S.sec=obj;
+ say('Kode keamanan edit Inbound berhasil disimpan.');
+}
+function sjOf(no){return S.sjs.filter(function(x){return x.no===no})[0]}
+function sjItemRolls(s,x){
+ return S.rolls.filter(function(r){return r.sj===s.no&&(r.kode||'')===(x.kode||'')&&r.kain===x.kain&&(r.warna||'')===(x.warna||'')&&(r.lot||'')===(x.lot||'')});
+}
+function inEditOpen(no){
+ if(!hasRole('inbound'))return deny('inbound');
+ var s=sjOf(no);if(!s)return say('SJ tidak ditemukan.',1);
+ INED={no:s.no,sup:s.sup||'',ket:'',pin:'',items:itemsOf(s).map(function(x){
+  var rr=s.status==='diterima'?sjItemRolls(s,x):[];
+  var locked=rr.some(function(r){return r.st!=='receiving'&&r.st!=='instock'});
+  return {kode:x.kode||'',kain:x.kain||'',warna:x.warna||'',lot:x.lot||'',roll:String(x.roll),qty:String(x.qty),u:x.u||'Meter',okode:x.kode||'',okain:x.kain||'',owarna:x.warna||'',olot:x.lot||'',ou:x.u||'Meter',oroll:x.roll,oqty:x.qty,rids:rr.map(function(r){return r.id}),locked:locked};
+ })};
+ nosync=true;note=null;render();
+}
+function inEditCancel(){INED={no:'',sup:'',items:[],ket:'',pin:''};nosync=true;note=null;render()}
+function inEdSync(){
+ if(!INED.no||!$('ie_sup'))return;
+ INED.sup=v('ie_sup');INED.ket=v('ie_ket');INED.pin=v('ie_pin');
+ INED.items.forEach(function(it,i){
+  if($('ie_c'+i))it.kode=v('ie_c'+i);
+  if($('ie_k'+i))it.kain=v('ie_k'+i);
+  if($('ie_w'+i))it.warna=v('ie_w'+i);
+  if($('ie_l'+i))it.lot=v('ie_l'+i);
+  if($('ie_r'+i))it.roll=v('ie_r'+i);
+  if($('ie_q'+i))it.qty=v('ie_q'+i);
+  if($('ie_u'+i))it.u=v('ie_u'+i);
+ });
+}
+function inEdAdd(){
+ inEdSync();nosync=true;
+ if(INED.items.length>=MAXI)return say('Maksimal '+MAXI+' item per SJ.',1);
+ INED.items.push({kode:'',kain:'',warna:'',lot:'',roll:'',qty:'',u:'Yard',isNew:true});
+ note=null;render();
+}
+function inEdDel(i){
+ inEdSync();nosync=true;
+ if(INED.items.length<=1)return say('SJ harus memiliki minimal 1 item.',1);
+ INED.items.splice(i,1);note=null;render();
+}
+function inEditView(){
+ var s=sjOf(INED.no);if(!s){INED.no='';return '<div class="empty">SJ tidak ditemukan.</div>'}
+ var cek=(s.status==='cek'),sc=secGet();
+ var h='<h2>Edit SJ Inbound: '+esc(s.no)+'</h2><p class="hint">'+(cek?'SJ belum diterima (menunggu cek fisik). Semua kolom item dapat diubah.':'SJ sudah diterima (No. IN: '+esc(s.inNo||'-')+'). Perubahan metadata barang otomatis memperbarui data roll terkait. Qty hanya bisa diubah jika seluruh roll item masih di gudang (belum dipakai order).')+' Setiap penyimpanan wajib menyertakan <b>alasan perubahan</b> dan <b>kode keamanan dari Admin</b>.</p>';
+ if(!(sc&&sc.hash))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengatur kode keamanan di bagian bawah tab Inbound terlebih dulu.</div>';
+ h+='<div class="card"><div class="grid"><label>No. SJ<input value="'+esc(s.no)+'" disabled></label><label>Supplier<input id="ie_sup" value="'+esc(INED.sup)+'"></label></div>';
+ h+='<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+INED.items.map(function(it,i){
+  var disR=!cek,disQ=!cek&&it.locked;
+  return '<tr><td>'+(i+1)+'</td><td><input id="ie_c'+i+'" value="'+esc(it.kode)+'"></td><td><input id="ie_k'+i+'" list="dl_k" value="'+esc(it.kain)+'"></td><td><input id="ie_w'+i+'" value="'+esc(it.warna)+'"></td><td><input id="ie_l'+i+'" value="'+esc(it.lot)+'"></td><td>'+(disR?'<span>'+esc(it.roll)+'</span>':'<input id="ie_r'+i+'" type="number" min="1" value="'+esc(it.roll)+'">')+'</td><td>'+(disQ?'<span>'+fmt(it.qty)+'</span> <span class="tag w">Dipakai order</span>':'<input id="ie_q'+i+'" type="number" min="0" step="any" value="'+esc(it.qty)+'">')+'</td><td>'+(disQ?'<span>'+esc(it.u)+'</span>':'<select id="ie_u'+i+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td>'+(cek?'<button class="btn s" style="margin:0;padding:6px 8px" onclick="inEdDel('+i+')">Hapus</button>':'')+'</td></tr>'}).join('')+'</table></div>';
+ if(cek)h+='<button class="btn g" onclick="inEdAdd()">+ Tambah baris</button>';
+ h+='<div class="grid" style="margin-top:10px"><label>Alasan perubahan (wajib)<input id="ie_ket" value="'+esc(INED.ket)+'" placeholder="Contoh: salah ketik qty / warna dari SJ"></label><label>Kode keamanan Admin (wajib)<input id="ie_pin" type="password" autocomplete="off" value="'+esc(INED.pin)+'" placeholder="Minta kode keamanan ke Admin"></label></div>';
+ h+='<button class="btn" onclick="inEditSave()">Simpan perubahan</button> <button class="btn g" onclick="inEditCancel()">Batal edit</button></div>';
+ if(s.edits&&s.edits.length)h+='<h2>Riwayat perubahan SJ</h2><div class="card tw"><table><tr><th>Waktu</th><th>Perubahan</th><th>Alasan</th><th>Oleh</th></tr>'+s.edits.map(function(x){return '<tr><td>'+esc(x.w)+'</td><td>'+esc(x.ch)+'</td><td>'+esc(x.ket)+'</td><td>'+esc(nm(x.by))+'</td></tr>'}).join('')+'</table></div>';
+ return h;
+}
+async function inEditSave(){
+ if(!hasRole('inbound'))return deny('inbound');
+ inEdSync();nosync=true;
+ var s=sjOf(INED.no);if(!s)return say('SJ tidak ditemukan.',1);
+ var sc=secGet();
+ if(!(sc&&sc.hash))return say('Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengaturnya di bagian bawah tab Inbound.',1);
+ if(!INED.ket)return say('Alasan perubahan wajib diisi.',1);
+ if(!INED.pin)return say('Kode keamanan Admin wajib diisi.',1);
+ if(await secHash(INED.pin)!==sc.hash)return say('Kode keamanan Admin salah. Perubahan ditolak.',1);
+ if(!INED.sup)return say('Supplier tidak boleh kosong.',1);
+ var cek=(s.status==='cek'),newItems=[],bad=0,ch=[];
+ INED.items.forEach(function(it){
+  var ro=+it.roll,q=+it.qty;
+  if(!it.kain||!(ro>0)||(ro%1!==0)||!(q>0)){bad++;return}
+  newItems.push({kode:it.kode||'',kain:matchKain(it.kain),warna:it.warna||'',lot:it.lot||'',roll:ro,qty:q,u:it.u||'Meter',_m:it});
+ });
+ if(bad||!newItems.length)return say('Periksa item barang: nama barang, qty roll (bilangan bulat > 0), dan qty (> 0) wajib benar.',1);
+ if(INED.sup!==s.sup)ch.push('Supplier '+s.sup+' menjadi '+INED.sup);
+ var oldIt=itemsOf(s);
+ if(cek){
+  if(oldIt.length!==newItems.length)ch.push('Jumlah item '+oldIt.length+' menjadi '+newItems.length);
+  newItems.forEach(function(ni,i){
+   var oi=oldIt[i];
+   if(!oi){ch.push('Tambah item #'+(i+1)+' '+lb(ni));return}
+   if((oi.kode||'')!==ni.kode||oi.kain!==ni.kain||(oi.warna||'')!==ni.warna||(oi.lot||'')!==ni.lot||oi.roll!==ni.roll||oi.qty!==ni.qty||U(oi)!==ni.u){
+    ch.push('Item #'+(i+1)+': '+lb(oi)+' ('+oi.roll+' roll/'+oi.qty+' '+U(oi)+') -> '+lb(ni)+' ('+ni.roll+' roll/'+ni.qty+' '+ni.u+')');
+   }
+  });
+  if(!ch.length)return say('Tidak ada perubahan data.',1);
+  s.sup=INED.sup;
+  s.items=newItems.map(function(ni){return {kode:ni.kode,kain:ni.kain,warna:ni.warna,lot:ni.lot,roll:ni.roll,qty:ni.qty,u:ni.u}});
+ }else{
+  newItems.forEach(function(ni,i){
+   var m=ni._m,oi=oldIt[i]||{};
+   var diff=[];
+   if(m.okode!==ni.kode)diff.push('kode '+m.okode+'->'+ni.kode);
+   if(m.okain!==ni.kain)diff.push('nama '+m.okain+'->'+ni.kain);
+   if(m.owarna!==ni.warna)diff.push('warna '+m.owarna+'->'+ni.warna);
+   if(m.olot!==ni.lot)diff.push('lot '+m.olot+'->'+ni.lot);
+   if(!m.locked&&m.ou!==ni.u)diff.push('satuan '+m.ou+'->'+ni.u);
+   if(!m.locked&&m.oqty!==ni.qty)diff.push('qty '+m.oqty+'->'+ni.qty);
+   if(diff.length)ch.push('Item #'+(i+1)+': '+diff.join(', '));
+  });
+  if(!ch.length)return say('Tidak ada perubahan data.',1);
+  s.sup=INED.sup;
+  newItems.forEach(function(ni,i){
+   var m=ni._m,oi=oldIt[i];if(!oi)return;
+   oi.kode=ni.kode;oi.kain=ni.kain;oi.warna=ni.warna;oi.lot=ni.lot;
+   if(!m.locked){oi.u=ni.u;oi.qty=ni.qty}
+   var rr=(m.rids||[]).map(rl).filter(Boolean);
+   var sq=0;
+   rr.forEach(function(r,ri){
+    r.kode=ni.kode;r.kain=ni.kain;r.warna=ni.warna;r.lot=ni.lot;
+    if(!m.locked){
+     r.u=ni.u;
+     if(m.oqty!==ni.qty){
+      var nq=(ri===rr.length-1)?r2(ni.qty-sq):r2(ni.qty/rr.length);
+      sq+=nq;r.m=nq;
+      logAdd('Edit Inbound',r,{po:'Edit SJ',pl:s.no,no:s.inNo||s.no});
+     }
+    }
+   });
+  });
+  s.items=oldIt;
+ }
+ s.edits=s.edits||[];
+ s.edits.unshift({by:UID,w:new Date().toLocaleString('id-ID'),ch:ch.join('; '),ket:INED.ket});
+ INED={no:'',sup:'',items:[],ket:'',pin:''};
+ say('Perubahan SJ '+s.no+' berhasil disimpan dan dicatat di riwayat.');
 }
 function selisih(id,r,m){
  var a=+v('a_r'+id),b=+v('a_m'+id),t=[],e=$('d'+id);
@@ -1875,7 +2032,7 @@ async function refreshProfiles(){
  if(!SH||!US||!US.profiles)return;
  var ids={};
  function add(x){if(x&&!TRIEDP[x]&&!PN[x])ids[x]=1}
- S.sjs.forEach(function(x){add(x.by)});
+ S.sjs.forEach(function(x){add(x.by);(x.edits||[]).forEach(function(e){add(e.by)})});
  S.orders.forEach(function(o){add(o.by);add(o.chkBy);add(o.invBy);add(o.payBy);add(o.muatBy);(o.edits||[]).forEach(function(e){add(e.by)})});
  S.log.forEach(function(x){add(x.by)});
  Object.keys(STAFF).forEach(add);Object.keys(REQ).forEach(add);
@@ -2064,6 +2221,7 @@ async function initShared(){
   db.collection('staff').onSnapshot(function(sn){STAFF={};sn.docs.forEach(function(d){STAFF[d.id]=d.data()});ROLES=(STAFF[UID]&&STAFF[UID].roles)||[];setWho();scheduleRender()},er);
   db.doc('config/racks').onSnapshot(function(sn){RKC=sn.exists?sn.data():null;scheduleRender()},er);
   db.doc('config/company').onSnapshot(function(sn){CO=sn.exists?sn.data():{};scheduleRender()},er);
+  db.doc('config/security').onSnapshot(function(sn){SEC=sn.exists?sn.data():{};scheduleRender()},er);
   db.doc('meta/seq').onSnapshot(function(sn){if(!sn.exists)return;var m=sn.data();S.on=m.on||1000;S.n=m.n||0;S.seq=clone(m.seq||{});S.seqInv=clone(m.seqInv||{});S.seqSJK=clone(m.seqSJK||{});S.seqOP=clone(m.seqOP||{});S.seqRT=clone(m.seqRT||{});scheduleRender()},er);
   setMode(RO?'Mode bersama: hanya-baca (Anda tidak punya izin menyimpan)':'Mode bersama aktif. Data tersinkron otomatis antar pengguna.',RO);
   setWho();render();
