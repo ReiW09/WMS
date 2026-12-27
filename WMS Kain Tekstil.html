@@ -668,8 +668,11 @@ function pickFrom(no,rak,n){if(!hasRole('picker'))return deny('picker');
  if(need>0){
   var free=S.rolls.filter(function(r){return r.st==='instock'&&r.rak===rak&&sameB(r,o)}).sort(function(x,y){return x.t-y.t});
   if(free.length<need)return say('Rak '+rak+' hanya punya '+(here.length+free.length)+' PCS '+lb(o)+' untuk order ini.',1);
-  res.filter(function(r){return r.rak!==rak}).slice(0,need).forEach(function(r){r.st='instock';r.ord='';o.rolls=o.rolls.filter(function(id){return id!==r.id})});
-  free.slice(0,need).forEach(function(r){r.st='reserved';r.ord=o.no;o.rolls.push(r.id);take.push(r)});
+  var rel=res.filter(function(r){return r.rak!==rak}).slice(0,need),add=free.slice(0,need);
+  var newTot=r2(tot(o)-rel.reduce(function(a,r){return a+r.m},0)+add.reduce(function(a,r){return a+r.m},0));
+  if(newTot<o.m)return say('Tukar ke rak '+rak+' membuat total qty menjadi '+fmt(newTot)+' '+U(o)+', kurang dari pesanan '+fmt(o.m)+' '+U(o)+'. Ambil lebih banyak PCS atau gunakan rak saran.',1);
+  rel.forEach(function(r){r.st='instock';r.ord='';o.rolls=o.rolls.filter(function(id){return id!==r.id})});
+  add.forEach(function(r){r.st='reserved';r.ord=o.no;o.rolls.push(r.id);take.push(r)});
  }
  take.forEach(function(r){doPick(o,r)});
  var sisa=o.rolls.filter(function(id){return rl(id).st==='reserved'}).length;
@@ -1041,6 +1044,8 @@ function scanPick(code){
   o=cands.filter(function(x){return x.no===SC.ord})[0]||cands[0];
   if(!o)return scanSay('Roll '+code+' ('+lb(r)+') tidak dibutuhkan order aktif mana pun.',1);
   var res=o.rolls.map(rl).filter(function(x){return x.st==='reserved'}),rel=res.filter(function(x){return x.rak!==r.rak})[0]||res[0];
+  var newTot=r2(tot(o)-rel.m+r.m);
+  if(newTot<o.m)return scanSay('Roll '+code+' ('+r.m+' '+U(r)+') lebih kecil dari roll saran ('+rel.m+' '+U(rel)+'), total menjadi '+fmt(newTot)+' < '+fmt(o.m)+' '+U(o)+'.',1);
   rel.st='instock';rel.ord='';o.rolls=o.rolls.filter(function(id){return id!==rel.id});
   r.st='reserved';r.ord=o.no;o.rolls.push(r.id);
  }else return scanSay('Roll '+code+' tidak bisa diambil (status: '+r.st+').',1);
