@@ -162,7 +162,7 @@ function say(t,e){note={t:t,e:e};render()}
 function tabs(){$('nav').innerHTML=TABS.filter(function(t){return tabOK(t[0])}).map(function(t){return (t[0]==='in'||t[0]==='lbl'?'<span class="nsep" aria-hidden="true"></span>':'')+'<button class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='users'&&pendingReq()?' ('+pendingReq()+')':'')+'</button>'}).join('')}
 function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
 function render(){
- if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
+ if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
  tabs();
  var h=note?'<div class="msg'+(note.e?' e':'')+'" role="status">'+esc(note.t)+'</div>':'';
  if(!tabOK(tab)){var ft=TABS.filter(function(t){return tabOK(t[0])})[0];if(ft)tab=ft[0]}
@@ -948,6 +948,10 @@ function rl(id){return S.rolls.filter(function(r){return r.id===id})[0]}
 function rollTbl(o){return '<div class="tw"><table><tr><th>Roll</th><th>Rak</th><th>Lot</th><th>Jumlah</th></tr>'+o.rolls.map(function(id){var r=rl(id);return '<tr><td>'+id+'</td><td>'+r.rak+'</td><td>'+esc(r.lot)+'</td><td>'+r.m+' '+U(r)+'</td></tr>'}).join('')+'</table></div><p class="hint">Total alokasi: '+fmt(tot(o))+' '+U(o)+'</p>'}
 function tot(o){return r2(o.rolls.reduce(function(a,id){var r=rl(id);return a+(r?r.m:0)},0))}
 var OF={};
+function ofSync(){
+ if(!$('o_po'))return;
+ OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),al:v('o_al'),v:v('o_v'),m:v('o_m'),u:v('o_u')};
+}
 function pp(o){return 'PO: '+esc(o.po||'-')+' | Packing List: '+esc(o.pl||'-')}
 function logAdd(t,r,o){
  S.log=S.log||[];
@@ -1049,7 +1053,7 @@ function vPay(){
   return '<div class="card"><div class="row"><div><b>'+o.no+'</b> - '+esc(o.cust)+'</div><span class="tag w">Menunggu invoice</span></div><div class="tw"><table style="min-width:780px"><tr><th>No. PO</th><th>No. Packing List</th><th>Nama Barang</th><th>PCS (roll)</th><th>Qty fisik (stok)</th><th>Satuan tagihan</th><th>Qty tagihan</th><th>Harga per satuan tagihan (Rp)</th><th>Jumlah</th></tr><tr><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(q)+' '+U(o)+'</td><td>'+(cvb?'<select id="bu_'+o.no+'" aria-label="Satuan tagihan '+o.no+'" onchange="hitung(\''+o.no+'\')"><option'+(bu==='Meter'?' selected':'')+'>Meter</option><option'+(bu==='Yard'?' selected':'')+'>Yard</option></select>':'Kg')+'</td><td id="bq_'+o.no+'">'+fmt(bq)+' '+bu+'</td><td><input id="h_'+o.no+'" type="number" min="0" step="any" value="'+esc(ACT['h_'+o.no]!=null?ACT['h_'+o.no]:(o.harga||''))+'" oninput="hitung(\''+o.no+'\')" aria-label="Harga per satuan '+o.no+'"></td><td id="t_'+o.no+'">'+rp(hv*bq)+'</td></tr></table></div><button class="btn" onclick="terbit(\''+o.no+'\')">Terbitkan invoice</button> <button class="btn g" onclick="balik(\''+o.no+'\')">Kembalikan ke checker</button></div>'}).join(''):'<div class="empty">Belum ada order yang selesai dicek.</div>';
  var w=S.orders.filter(function(o){return o.st==='Menunggu Pembayaran'});
  h+='<h2>Invoice menunggu pembayaran / COD</h2>';
- h+=w.length?w.map(function(o){return '<div class="card"><div class="row"><div><b>'+esc(o.inv)+'</b> | '+o.no+' - '+esc(o.cust)+'<br>'+pp(o)+'<br>'+esc(lb(o))+', '+o.rolls.length+' PCS, '+fmt(bqty(o))+' '+BU(o)+'</div><div class="big">'+rp(invTotal(o))+'</div></div><div class="grid"><label>Status pembayaran<select id="y_t'+o.no+'"><option>Payment</option><option>COD</option></select></label><label>No. bukti bayar (wajib untuk Payment)<input id="y_r'+o.no+'"></label></div><button class="btn" onclick="konfirmBayar(\''+o.no+'\')">Konfirmasi, kirim ke Muat</button> <button class="btn g" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button></div>'}).join(''):'<div class="empty">Tidak ada invoice yang menunggu pembayaran.</div>';
+ h+=w.length?w.map(function(o){var yt=ACT['y_t'+o.no]||'Payment',yr=ACT['y_r'+o.no]||'';return '<div class="card"><div class="row"><div><b>'+esc(o.inv)+'</b> | '+o.no+' - '+esc(o.cust)+'<br>'+pp(o)+'<br>'+esc(lb(o))+', '+o.rolls.length+' PCS, '+fmt(bqty(o))+' '+BU(o)+'</div><div class="big">'+rp(invTotal(o))+'</div></div><div class="grid"><label>Status pembayaran<select id="y_t'+o.no+'"><option'+(yt==='Payment'?' selected':'')+'>Payment</option><option'+(yt==='COD'?' selected':'')+'>COD</option></select></label><label>No. bukti bayar (wajib untuk Payment)<input id="y_r'+o.no+'" value="'+esc(yr)+'"></label></div><button class="btn" onclick="konfirmBayar(\''+o.no+'\')">Konfirmasi, kirim ke Muat</button> <button class="btn g" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button></div>'}).join(''):'<div class="empty">Tidak ada invoice yang menunggu pembayaran.</div>';
  var d=S.orders.filter(function(o){return o.inv});
  if(d.length)h+='<h2 class="sec">Riwayat invoice</h2><div class="card tw"><table style="min-width:900px"><tr><th>No. Invoice</th><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Nama Barang</th><th>PCS</th><th>Qty</th><th>Harga</th><th>Total</th><th>Pembayaran</th><th>Diterbitkan oleh</th><th></th></tr>'+d.slice().reverse().map(function(o){return '<tr><td>'+esc(o.inv)+'</td><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(o.cust)+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(bqty(o))+' '+BU(o)+'</td><td>'+rp(o.harga)+'</td><td>'+rp(invTotal(o))+'</td><td>'+(o.st==='Menunggu Pembayaran'?'Belum bayar':esc(o.pay||'-'))+'</td><td>'+esc(nm(o.invBy))+'</td><td><button class="btn g" style="margin:0" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button></td></tr>'}).join('')+'</table></div>';
  h+=coForm();
@@ -1098,9 +1102,14 @@ function vInvDoc(){
  h+='<div class="sig"><div><div class="ln"></div>Dibuat oleh<br>'+esc(SH?nm(o.invBy):'')+'</div><div><div class="ln"></div>Disetujui</div><div><div class="ln"></div>Penerima</div></div></div>';
  return h;
 }
+var COF=null;
+function coSync(){
+ if(!$('c_nama'))return;
+ COF={nama:v('c_nama'),telp:v('c_telp'),ppn:v('c_ppn'),alamat:$('c_alamat')?$('c_alamat').value:'',bank:$('c_bank')?$('c_bank').value:'',catatan:$('c_catatan')?$('c_catatan').value:''};
+}
 function coForm(){
  if(!isAdmin())return '';
- var c=coGet();
+ var c=COF||coGet();
  return '<h2 class="sec">Data perusahaan untuk invoice</h2><div class="card"><div class="grid"><label>Nama perusahaan<input id="c_nama" value="'+esc(c.nama||'')+'"></label><label>Telepon<input id="c_telp" value="'+esc(c.telp||'')+'"></label><label>PPN (%), isi 0 bila tidak ada<input id="c_ppn" type="number" min="0" step="any" value="'+esc(c.ppn!=null?c.ppn:0)+'"></label></div><label style="margin-top:8px">Alamat<textarea id="c_alamat" rows="2" style="width:100%;margin-top:3px;padding:8px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx);font:inherit">'+esc(c.alamat||'')+'</textarea></label><label style="margin-top:8px">Rekening bank<textarea id="c_bank" rows="2" style="width:100%;margin-top:3px;padding:8px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx);font:inherit">'+esc(c.bank||'')+'</textarea></label><label style="margin-top:8px">Catatan kaki invoice<textarea id="c_catatan" rows="2" style="width:100%;margin-top:3px;padding:8px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx);font:inherit">'+esc(c.catatan||'')+'</textarea></label><button class="btn" onclick="coSave()">Simpan data perusahaan</button></div>';
 }
 async function coSave(){
@@ -1109,6 +1118,7 @@ async function coSave(){
   try{await DBX.doc('config/company').set(c)}catch(e){return say('Gagal menyimpan: '+((e&&e.code)||(e&&e.message)),1)}
   CO=c;
  }else S.company=c;
+ COF=null;
  say('Data perusahaan disimpan.');
 }
 function hitung(no){var o=ordOf(no);if(!o)return;var sel=$('bu_'+no),bu=sel?sel.value:U(o),bq=r2(conv(tot(o),U(o),bu));var e=$('t_'+no);if(e)e.textContent=rp((+v('h_'+no)||0)*bq);var f=$('bq_'+no);if(f)f.textContent=fmt(bq)+' '+bu}
@@ -1126,6 +1136,7 @@ function konfirmBayar(no){if(!hasRole('invoice'))return deny('invoice');
  if(!o||o.st!=='Menunggu Pembayaran')return say('Invoice '+no+' sudah diproses.',1);
  if(t==='Payment'&&!r)return say('Isi No. bukti bayar untuk pembayaran Payment.',1);
  o.pay=t;o.payBy=UID;o.payRef=r;o.payW=new Date().toLocaleString('id-ID');o.st='Siap Muat';
+ delete ACT['y_t'+no];delete ACT['y_r'+no];
  say('Invoice '+o.inv+' dikonfirmasi '+t+'. Order '+no+' siap dimuat.');
 }
 function balik(no){if(!hasRole('invoice'))return deny('invoice');var o=ordOf(no);if(!o||o.st!=='Menunggu Invoice')return say('Order '+no+' sudah diproses.',1);o.st='Picked';say('Order '+no+' dikembalikan ke Order Checker.')}
@@ -1390,7 +1401,7 @@ async function opnStart(){
  try{num=await lockedSeq(function(m){var k=perKey();m.seqOP=m.seqOP||{};m.seqOP[k]=(m.seqOP[k]||0)+1;return mkNo('OPN',m.seqOP[k])})}catch(e){return say('Gagal membuat nomor opname: '+e.message,1)}
  if(opnOpen())return say('Sesi opname lain baru saja dimulai pengguna lain.',1);
  S.opname.push({id:num,ts:Date.now(),w:new Date().toLocaleString('id-ID'),rak:rk,note:note2,st:'open',by:UID});
- OP.view='';SC.rak='';SC.f=true;
+ OPF={mode:'all',rak:'',note:''};OP.view='';SC.rak='';SC.f=true;
  say('Sesi opname '+num+' dimulai. Scan rak yang dihitung, lalu scan roll di rak itu.');
 }
 function opnBack(){OP.view='';nosync=true;note=null;render()}
@@ -1450,11 +1461,16 @@ function vOpnRep(ss){
  if(open)h+='<div class="card"><p class="hint">Penyesuaian: roll hilang diubah berstatus Hilang (keluar dari stok, dan dilepas dari order bila masih dialokasikan), roll salah rak dipindahkan ke rak tempat ditemukan. Roll berstatus lain dan kode tidak dikenal hanya dilaporkan.</p><button class="btn" onclick="opnApply(true)">Setujui penyesuaian dan tutup</button> <button class="btn g" onclick="opnApply(false)">Tutup tanpa penyesuaian</button></div>';
  return h;
 }
+var OPF={mode:'all',rak:'',note:''};
+function opSync(){
+ if(!$('op_mode'))return;
+ OPF={mode:v('op_mode')||'all',rak:v('op_rak'),note:v('op_note')};
+}
 function vOpn(){
  var h='<h2>Stock opname</h2>',ss=opnOpen();
  if(OP.view==='rep'&&OP.sid){var x=S.opname.filter(function(y){return y.id===OP.sid})[0];if(x)return h+vOpnRep(x);OP.view=''}
  if(!ss){
-  h+='<p class="hint">Hitung stok fisik dengan scanner: scan rak, lalu scan semua roll di rak itu. Sistem membandingkannya dengan stok di data dan menampilkan selisih untuk disetujui.</p><div class="card"><b>Mulai sesi opname</b><div class="grid"><label>Cakupan<select id="op_mode"><option value="all">Semua rak</option><option value="sel">Rak tertentu</option></select></label><label>Rak (jika rak tertentu, pisahkan koma)<input id="op_rak" placeholder="A-01-1, A-01-2"></label><label>Catatan (opsional)<input id="op_note"></label></div><button class="btn" onclick="opnStart()">Mulai opname</button></div>';
+  h+='<p class="hint">Hitung stok fisik dengan scanner: scan rak, lalu scan semua roll di rak itu. Sistem membandingkannya dengan stok di data dan menampilkan selisih untuk disetujui.</p><div class="card"><b>Mulai sesi opname</b><div class="grid"><label>Cakupan<select id="op_mode"><option value="all"'+(OPF.mode==='sel'?'':' selected')+'>Semua rak</option><option value="sel"'+(OPF.mode==='sel'?' selected':'')+'>Rak tertentu</option></select></label><label>Rak (jika rak tertentu, pisahkan koma)<input id="op_rak" value="'+esc(OPF.rak)+'" placeholder="A-01-1, A-01-2"></label><label>Catatan (opsional)<input id="op_note" value="'+esc(OPF.note)+'"></label></div><button class="btn" onclick="opnStart()">Mulai opname</button></div>';
  }else{
   var c=opnCalc(ss);
   h+='<div class="card"><b>'+esc(ss.id)+'</b> sedang berjalan | mulai '+esc(ss.w)+' | cakupan: '+(ss.rak&&ss.rak.length?esc(ss.rak.join(', ')):'semua rak')+'<br>Total terhitung: <b>'+c.scanned+'</b> | hilang sementara: '+c.missing.length+' | salah rak: '+c.moved.length+'</div>';
@@ -1937,11 +1953,16 @@ function rackErr(code){
  if(l<1||l>ml)return 'Level harus 1 sampai '+ml+'.';
  return '';
 }
+var ZLF={};
+function zlSync(){
+ if(!$('zl_ml'))return;
+ document.querySelectorAll('[id^=zl_]').forEach(function(e){ZLF[e.id]=e.value});
+}
 async function saveRackCfg(c){
  if(!isAdmin())return deny('admin');
  try{if(SH){if(c)await DBX.doc('config/racks').set(c);else await DBX.doc('config/racks').delete();RKC=c}else S.rackcfg=c}
  catch(e){nosync=true;return say('Gagal menyimpan tata letak: '+((e&&e.code)||(e&&e.message)),1)}
- nosync=true;say(c?'Tata letak blok dan rak disimpan.':'Tata letak dikembalikan ke bawaan.');
+ ZLF={};nosync=true;say(c?'Tata letak blok dan rak disimpan.':'Tata letak dikembalikan ke bawaan.');
 }
 function zlSave(){
  var zs=Object.keys(rackCfg().zones),z={},bad='';
@@ -1973,7 +1994,7 @@ function zlReset(){if(confirm('Kembalikan tata letak ke bawaan (blok A sampai Z 
 function rackLayoutForm(){
  if(!isAdmin())return '';
  var c=rackCfg(),zs=Object.keys(c.zones),tot=0;zs.forEach(function(k){tot+=c.zones[k]});
- return '<h2 class="sec">Tata letak blok dan rak</h2><div class="card"><p class="hint">Daftar blok dan jumlah rak (baris) per blok: '+zs.length+' blok, '+tot+' rak. Kode rak: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2. Rak di luar tata letak ditolak saat penempatan, pemindahan, dan opname.</p><div class="tw"><table style="min-width:420px"><tr><th>Blok</th><th>Jumlah rak</th><th></th></tr>'+zs.map(function(z,i){return '<tr><td><input id="zl_n'+i+'" value="'+esc(z)+'" style="width:90px" aria-label="Nama blok"></td><td><input id="zl_c'+i+'" type="number" min="1" max="99" value="'+c.zones[z]+'" style="width:100px" aria-label="Jumlah rak blok '+esc(z)+'"></td><td><button class="btn s" style="margin:0" onclick="zlDel('+i+')">Hapus</button></td></tr>'}).join('')+'<tr><td><input id="zl_nn" placeholder="Blok baru" style="width:90px" aria-label="Blok baru"></td><td><input id="zl_cn" type="number" min="1" max="99" placeholder="jumlah" style="width:100px" aria-label="Jumlah rak blok baru"></td><td></td></tr></table></div><div class="grid"><label>Level maksimal per rak<input id="zl_ml" type="number" min="1" max="9" value="'+(c.maxLevel||5)+'"></label></div><button class="btn" onclick="zlSave()">Simpan tata letak</button> <button class="btn g" onclick="zlReset()">Kembalikan ke bawaan</button></div>';
+ return '<h2 class="sec">Tata letak blok dan rak</h2><div class="card"><p class="hint">Daftar blok dan jumlah rak (baris) per blok: '+zs.length+' blok, '+tot+' rak. Kode rak: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2. Rak di luar tata letak ditolak saat penempatan, pemindahan, dan opname.</p><div class="tw"><table style="min-width:420px"><tr><th>Blok</th><th>Jumlah rak</th><th></th></tr>'+zs.map(function(z,i){return '<tr><td><input id="zl_n'+i+'" value="'+esc(ZLF['zl_n'+i]!=null?ZLF['zl_n'+i]:z)+'" style="width:90px" aria-label="Nama blok"></td><td><input id="zl_c'+i+'" type="number" min="1" max="99" value="'+esc(ZLF['zl_c'+i]!=null?ZLF['zl_c'+i]:c.zones[z])+'" style="width:100px" aria-label="Jumlah rak blok '+esc(z)+'"></td><td><button class="btn s" style="margin:0" onclick="zlDel('+i+')">Hapus</button></td></tr>'}).join('')+'<tr><td><input id="zl_nn" placeholder="Blok baru" value="'+esc(ZLF['zl_nn']||'')+'" style="width:90px" aria-label="Blok baru"></td><td><input id="zl_cn" type="number" min="1" max="99" placeholder="jumlah" value="'+esc(ZLF['zl_cn']||'')+'" style="width:100px" aria-label="Jumlah rak blok baru"></td><td></td></tr></table></div><div class="grid"><label>Level maksimal per rak<input id="zl_ml" type="number" min="1" max="9" value="'+esc(ZLF['zl_ml']!=null?ZLF['zl_ml']:(c.maxLevel||5))+'"></label></div><button class="btn" onclick="zlSave()">Simpan tata letak</button> <button class="btn g" onclick="zlReset()">Kembalikan ke bawaan</button></div>';
 }
 function blokMap(){
  var c=rackCfg(),o=occ(),used={},out={};
@@ -2233,7 +2254,7 @@ function eid(x){return String(x).replace(/[^\w.\-~:@+]/g,'_')}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function mkNo(p,n){var d=new Date();return p+'/'+String(n).padStart(4,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function setMode(t,e){var el=$('mode');if(el){el.textContent=t;el.style.color=e?'var(--er)':''}}
-function actSync(){document.querySelectorAll('[id^=a_r],[id^=a_m],[id^=h_],[id^=bu_]').forEach(function(e){ACT[e.id]=e.value})}
+function actSync(){document.querySelectorAll('[id^=a_r],[id^=a_m],[id^=h_],[id^=bu_],[id^=y_t],[id^=y_r]').forEach(function(e){ACT[e.id]=e.value})}
 function persist(){
  if(!SH||RO)return;
  ['sjs','rolls','orders','log','opname','opscan','retur'].forEach(function(c){
