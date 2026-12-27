@@ -661,7 +661,7 @@ function vRak(){
  var gs=rakGroups();
  var h='<h2>Masuk rak dan pindah rak</h2><p class="hint">Roll baru dari Inbound ditempatkan lewat tabel di bawah atau dengan scanner. Roll yang sudah berada di rak bisa dipindah ke rak lain (scan, atau manual di bagian Pindah rak). Satu baris tabel mewakili satu item barang. Isi lokasi rak dan jumlah PCS yang ditempatkan. Jika PCS tidak muat atau tidak cukup di satu rak, klik + Rak lain untuk menaruh sisanya di rak berbeda. Format lokasi: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2; blok dan jumlah rak mengikuti tata letak gudang. Maksimal '+CAP+' jenis kain per lokasi.</p>';
  h+=rkDatalist();
- h+=scanPanel();
+ h+='<details class="sec" data-k="scan_rak"'+(DT['scan_rak']||SC.f?' open':'')+' style="margin:10px 0"><summary style="font-size:15px">Mode scanner</summary>'+scanPanel()+'</details>';
  if(!gs.length)return h+'<div class="empty">Tidak ada roll yang menunggu penempatan.</div>'+mpCard()+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
  h+='<div class="card" id="rk_wrap"><div class="tw"><table style="min-width:900px"><tr><th>No. IN</th><th>No. SJ</th><th>Barang</th><th>Lot</th><th>PCS menunggu</th><th>Jumlah</th><th>Penempatan rak (rak + PCS)</th></tr>'+gs.map(function(g){
   var L=rkLines(g),q=g.rolls.reduce(function(a,r){return a+r.m},0);
