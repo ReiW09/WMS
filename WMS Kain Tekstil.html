@@ -933,7 +933,7 @@ function vChk(){
 }
 function vPick(){
  var h='<h2>Picker</h2><p class="hint">Isi No. PO dan No. Packing List, lalu sistem memilih roll dengan prinsip FIFO (stok tertua dulu). Picker wajib menentukan rak asal setiap pengambilan, dan stok rak tersebut otomatis berkurang.</p>';
- h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+stockVars().map(function(x,i){return '<option value="'+i+'"'+(String(i)===OF.v?' selected':'')+'>'+esc(lb(x))+' ('+x.roll+' roll, '+fmt(x.m)+' '+x.u+')</option>'}).join('')+'</select></label><label>Jumlah dipesan<input id="o_m" type="number" min="0.01" step="any" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div><button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
+ h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+stockVars().map(function(x,i){return '<option value="'+i+'"'+(String(i)===OF.v?' selected':'')+'>'+esc(lb(x))+' ('+x.roll+' roll, '+fmt(x.m)+' '+x.u+')</option>'}).join('')+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div><button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
  var a=S.orders.filter(function(o){return o.st==='Baru'});
  h+='<h2>Daftar pick (Picker)</h2>';
  h+='<datalist id="rkp">'+Object.keys(occ()).sort().map(function(k){return '<option value="'+k+'">'}).join('')+'</datalist>';
@@ -972,7 +972,7 @@ function pickFrom(no,rak,n){if(!hasRole('picker'))return deny('picker');
   if(free.length<need)return say('Rak '+rak+' hanya punya '+(here.length+free.length)+' PCS '+lb(o)+' untuk order ini.',1);
   var rel=res.filter(function(r){return r.rak!==rak}).slice(0,need),add=free.slice(0,need);
   var newTot=r2(tot(o)-rel.reduce(function(a,r){return a+r.m},0)+add.reduce(function(a,r){return a+r.m},0));
-  if(newTot<o.m)return say('Tukar ke rak '+rak+' membuat total qty menjadi '+fmt(newTot)+' '+U(o)+', kurang dari pesanan '+fmt(o.m)+' '+U(o)+'. Ambil lebih banyak PCS atau gunakan rak saran.',1);
+  if(!o.pcs&&newTot<o.m)return say('Tukar ke rak '+rak+' membuat total qty menjadi '+fmt(newTot)+' '+U(o)+', kurang dari pesanan '+fmt(o.m)+' '+U(o)+'. Ambil lebih banyak PCS atau gunakan rak saran.',1);
   rel.forEach(function(r){r.st='instock';r.ord='';o.rolls=o.rolls.filter(function(id){return id!==r.id})});
   add.forEach(function(r){r.st='reserved';r.ord=o.no;o.rolls.push(r.id);take.push(r)});
  }
@@ -1005,30 +1005,29 @@ function stockVars(){
  S.rolls.forEach(function(r){if(r.st!=='instock')return;var k=[r.kode||'',r.kain,r.warna,U(r)].join('|');if(!g[k]){g[k]={kode:r.kode||'',kain:r.kain,warna:r.warna,u:U(r),roll:0,m:0};o.push(g[k])}g[k].roll++;g[k].m=r2(g[k].m+r.m)});
  return o;
 }
-function selRolls(x,m){
+function selRollsPcs(x,pcs){
  var av=S.rolls.filter(function(r){return r.st==='instock'&&(r.kode||'')===x.kode&&r.kain===x.kain&&r.warna===x.warna&&U(r)===x.u}).sort(function(p,q){return p.t-q.t});
- var t=0,pick=[];
- for(var i=0;i<av.length&&t<m;i++){pick.push(av[i]);t=r2(t+av[i].m)}
- return {pick:pick,s:t};
+ var pick=av.slice(0,pcs),t=r2(pick.reduce(function(a,r){return a+r.m},0));
+ return {pick:pick,s:t,n:av.length};
 }
 async function addOrder(){if(!hasRole('picker'))return deny('picker');
- var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),al=v('o_al'),m=+v('o_m'),x=stockVars()[+v('o_v')];
+ var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),al=v('o_al'),pcs=+v('o_m'),x=stockVars()[+v('o_v')];
  OF={po:po,pl:pl,c:c,al:al,m:v('o_m'),v:v('o_v'),u:v('o_u')};
  if(!x)return say('Belum ada stok di rak untuk dipesan.',1);
- if(!po||!pl||!c||!(m>0))return say('Isi No. PO, No. Packing List, pelanggan, dan jumlah.',1);
+ if(!po||!pl||!c||!(pcs>=1)||(pcs%1!==0))return say('Isi No. PO, No. Packing List, pelanggan, dan jumlah PCS (bilangan bulat minimal 1).',1);
  if(S.orders.some(function(o){return o.st!=='Batal'&&(o.pl||'').toLowerCase()===pl.toLowerCase()}))return say('No. Packing List '+pl+' sudah dipakai.',1);
  var ru=v('o_u')||x.u;
  if(!cvOK(x.u,ru))return say('Barang ini berstok '+x.u+' dan tidak bisa dikonversi ke '+ru+'. Pilih Sesuai satuan stok.',1);
- var ms=r2(conv(m,ru,x.u));
- var sl=selRolls(x,ms);
- if(sl.s<ms)return say('Stok tidak cukup. Dibutuhkan '+fmt(ms)+' '+x.u+(ru!==x.u?' (setara '+fmt(m)+' '+ru+')':'')+', tersedia '+fmt(x.m)+' '+x.u+' untuk '+lb(x)+'.',1);
+ var sl=selRollsPcs(x,pcs);
+ if(sl.pick.length<pcs)return say('Stok tidak cukup. Dibutuhkan '+pcs+' PCS, tersedia '+sl.n+' PCS untuk '+lb(x)+'.',1);
  var no;
  try{no='SO-'+await lockedSeq(function(q){q.on=(q.on||1000)+1;return q.on})}catch(e){return say('Gagal membuat nomor order: '+e.message,1)}
- sl=selRolls(x,ms);
- if(sl.s<ms)return say('Stok berubah saat order dibuat (diambil pengguna lain). Coba lagi.',1);
+ sl=selRollsPcs(x,pcs);
+ if(sl.pick.length<pcs)return say('Stok berubah saat order dibuat (diambil pengguna lain). Coba lagi.',1);
  sl.pick.forEach(function(r){r.st='reserved';r.ord=no});
- S.orders.push({by:UID,no:no,po:po,pl:pl,cust:c,alamat:al,kode:x.kode,kain:x.kain,warna:x.warna,m:ms,mq:m,mu:ru,bu:ru,u:x.u,harga:0,rolls:sl.pick.map(function(r){return r.id}),st:'Baru'});
- OF={};say('Order '+no+' (PO '+po+', Packing List '+pl+') dibuat. '+sl.pick.length+' roll siap diambil dari rak.');
+ var ms=sl.s,mq=r2(conv(ms,x.u,ru));
+ S.orders.push({by:UID,no:no,po:po,pl:pl,cust:c,alamat:al,kode:x.kode,kain:x.kain,warna:x.warna,pcs:pcs,m:ms,mq:mq,mu:ru,bu:ru,u:x.u,harga:0,rolls:sl.pick.map(function(r){return r.id}),st:'Baru'});
+ OF={};say('Order '+no+' (PO '+po+', Packing List '+pl+') dibuat. '+sl.pick.length+' PCS ('+fmt(ms)+' '+x.u+') siap diambil dari rak.');
 }
 function batal(no){if(!hasRole('picker'))return deny('picker');var o=S.orders.filter(function(x){return x.no===no})[0];if(!o||o.st!=='Baru')return say('Order '+no+' tidak bisa dibatalkan (status: '+(o?o.st:'-')+').',1);o.rolls.forEach(function(id){var r=rl(id);retRoll(r,o);r.st='instock';r.ord=''});o.st='Batal';say('Order '+no+' dibatalkan, roll kembali ke stok.')}
 function setSt(no,st,msg){var o=S.orders.filter(function(x){return x.no===no})[0];o.st=st;if(st==='Picked')o.rolls.forEach(function(id){rl(id).st='picked'});say(msg)}
@@ -1347,7 +1346,7 @@ function scanPick(code){
   if(!o)return scanSay('Roll '+code+' ('+lb(r)+') tidak dibutuhkan order aktif mana pun.',1);
   var res=o.rolls.map(rl).filter(function(x){return x.st==='reserved'}),rel=res.filter(function(x){return x.rak!==r.rak})[0]||res[0];
   var newTot=r2(tot(o)-rel.m+r.m);
-  if(newTot<o.m)return scanSay('Roll '+code+' ('+r.m+' '+U(r)+') lebih kecil dari roll saran ('+rel.m+' '+U(rel)+'), total menjadi '+fmt(newTot)+' < '+fmt(o.m)+' '+U(o)+'.',1);
+  if(!o.pcs&&newTot<o.m)return scanSay('Roll '+code+' ('+r.m+' '+U(r)+') lebih kecil dari roll saran ('+rel.m+' '+U(rel)+'), total menjadi '+fmt(newTot)+' < '+fmt(o.m)+' '+U(o)+'.',1);
   rel.st='instock';rel.ord='';o.rolls=o.rolls.filter(function(id){return id!==rel.id});
   r.st='reserved';r.ord=o.no;o.rolls.push(r.id);
  }else return scanSay('Roll '+code+' tidak bisa diambil (status: '+r.st+').',1);
@@ -1991,7 +1990,7 @@ function BU(o){return o.bu||o.mu||U(o)}
 function bqty(o){return r2(conv(tot(o),U(o),BU(o)))}
 function eq(q,u){return u==='Yard'?' (= '+fmt(r2(q*YD))+' Meter)':u==='Meter'?' (= '+fmt(r2(q/YD))+' Yard)':''}
 function eqn(q,u,t){return (u==='Kg'||u===t)?(u===t?q:''):r2(conv(q,u,t))}
-function reqTxt(o){var u=U(o);if(o.mq!=null&&o.mu&&o.mu!==u)return fmt(o.mq)+' '+o.mu+' (= '+fmt(o.m)+' '+u+' di stok)';return fmt(o.m)+' '+u}
+function reqTxt(o){var u=U(o);if(o.pcs)return o.pcs+' PCS ('+fmt(o.m)+' '+u+(o.mu&&o.mu!==u?' = '+fmt(o.mq)+' '+o.mu:'')+')';if(o.mq!=null&&o.mu&&o.mu!==u)return fmt(o.mq)+' '+o.mu+' (= '+fmt(o.m)+' '+u+' di stok)';return fmt(o.m)+' '+u}
 function cvCalc(from){
  var a=$('cv_y'),b=$('cv_m');if(!a||!b)return;
  if(from==='y'){var y=parseFloat(a.value);b.value=isNaN(y)?'':r2(y*YD)}
