@@ -217,7 +217,8 @@ function vIn(){
  h+='<div class="card"><b>Daftarkan SJ baru</b><div class="grid"><label>No. SJ<input id="s_no" value="'+esc(dh.no)+'"></label><label>Supplier<input id="s_sup" value="'+esc(dh.sup)+'"></label></div>';
  h+=impCard();
  h+=dupNotice();
- h+='<p class="hint">Item barang: '+rows.length+' / '+MAXI+'. Warna dan lot boleh dikosongkan. Ketik Kode Barang atau Nama Barang untuk isi otomatis dari Master barang.</p>'+mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+rows.map(function(r,i){
+ h+=mbPickBox('i');
+ h+='<p class="hint">Item barang: '+rows.length+' / '+MAXI+'. Warna dan lot boleh dikosongkan. Pilih dari Master barang di atas atau ketik Kode/Nama Barang di tabel.</p>'+mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+rows.map(function(r,i){
   return '<tr><td>'+(i+1)+'</td><td><input id="i_c'+i+'" list="dl_kc" aria-label="Kode barang '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'c\')" value="'+esc(r.kode||'')+'"></td><td><input id="i_k'+i+'" list="dl_k" aria-label="Nama barang '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'k\')" value="'+esc(r.kain)+'"></td><td><input id="i_w'+i+'" list="dl_kw" aria-label="Warna '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'w\')" value="'+esc(r.warna)+'"></td><td><input id="i_l'+i+'" aria-label="Lot '+(i+1)+'" value="'+esc(r.lot)+'"></td><td><input id="i_r'+i+'" aria-label="Qty roll '+(i+1)+'" type="number" min="1" oninput="dgLive()" value="'+esc(r.roll)+'"></td><td><input id="i_q'+i+'" aria-label="Qty '+(i+1)+'" type="number" min="0" step="any" oninput="dgLive()" value="'+esc(r.qty)+'"></td><td><select id="i_u'+i+'" aria-label="Satuan '+(i+1)+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===r.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></td><td style="white-space:nowrap"><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="splOpen('+i+')" aria-label="Bagi baris '+(i+1)+'">Bagi</button><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="dupRow('+i+')" aria-label="Salin baris '+(i+1)+'">Salin</button><button class="btn s" style="margin:0;padding:6px 8px" onclick="delRow('+i+')" aria-label="Hapus baris '+(i+1)+'">Hapus</button></td></tr>'+(SPL.i===i?splPanel(i):'')}).join('')+'</table></div>';
  h+='<button class="btn g" onclick="addRow(1)">+ Tambah baris</button> <button class="btn g" onclick="addRow(5)">+ 5 baris</button> <button class="btn" onclick="addSJ()">Simpan SJ</button></div>';
  var p=S.sjs.filter(function(s){return s.status==='cek'});
@@ -310,6 +311,7 @@ function inEditView(){
  var h='<h2>Edit SJ Inbound: '+esc(s.no)+'</h2><p class="hint">'+(cek?'SJ belum diterima (menunggu cek fisik). Semua kolom item dapat diubah.':'SJ sudah diterima (No. IN: '+esc(s.inNo||'-')+'). Perubahan metadata barang otomatis memperbarui data roll terkait. Qty hanya bisa diubah jika seluruh roll item masih di gudang (belum dipakai order).')+' Setiap penyimpanan wajib menyertakan <b>alasan perubahan</b> dan <b>kode keamanan dari Admin</b>.</p>';
  if(!(sc&&sc.hash))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengatur kode keamanan di bagian bawah tab Inbound terlebih dulu.</div>';
  h+='<div class="card"><div class="grid"><label>No. SJ<input value="'+esc(s.no)+'" disabled></label><label>Supplier<input id="ie_sup" value="'+esc(INED.sup)+'"></label></div>';
+ if(cek)h+=mbPickBox('ie');
  h+=mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+INED.items.map(function(it,i){
   var disR=!cek,disQ=!cek&&it.locked;
   return '<tr><td>'+(i+1)+'</td><td><input id="ie_c'+i+'" list="dl_kc" oninput="mbFillRow(\'ie\','+i+',\'c\','+(disQ?1:0)+')" value="'+esc(it.kode)+'"></td><td><input id="ie_k'+i+'" list="dl_k" oninput="mbFillRow(\'ie\','+i+',\'k\','+(disQ?1:0)+')" value="'+esc(it.kain)+'"></td><td><input id="ie_w'+i+'" list="dl_kw" oninput="mbFillRow(\'ie\','+i+',\'w\','+(disQ?1:0)+')" value="'+esc(it.warna)+'"></td><td><input id="ie_l'+i+'" value="'+esc(it.lot)+'"></td><td>'+(disR?'<span>'+esc(it.roll)+'</span>':'<input id="ie_r'+i+'" type="number" min="1" value="'+esc(it.roll)+'">')+'</td><td>'+(disQ?'<span>'+fmt(it.qty)+'</span> <span class="tag w">Dipakai order</span>':'<input id="ie_q'+i+'" type="number" min="0" step="any" value="'+esc(it.qty)+'">')+'</td><td>'+(disQ?'<span>'+esc(it.u)+'</span>':'<select id="ie_u'+i+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td>'+(cek?'<button class="btn s" style="margin:0;padding:6px 8px" onclick="inEdDel('+i+')">Hapus</button>':'')+'</td></tr>'}).join('')+'</table></div>';
@@ -808,7 +810,7 @@ function mpCard(){
    h+='<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:220px">Tambah roll menunggu ke rak '+esc(MP.rak)+'<select id="mp_add"><option value="">-- Pilih roll menunggu --</option>'+recv.map(function(r){return '<option value="'+r.id+'">'+r.id+' | '+esc(lb(r))+' ('+r.m+' '+U(r)+')</option>'}).join('')+'</select></label><button class="btn g" style="margin:0" onclick="mpAddRecv()">+ Masukkan ke rak</button></div>';
   }
   h+=mbDatalists()+'<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
-  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b><div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" list="dl_kc" oninput="mbFillMap(\'n\',\'c\')" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" oninput="mbFillMap(\'n\',\'k\')" value="'+esc(MP.nw.kain)+'"></label><label>Warna<input id="mp_nw" list="dl_kw" oninput="mbFillMap(\'n\',\'w\')" value="'+esc(MP.nw.warna)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Total Qty<input id="mp_nq" type="number" min="0.01" step="any" value="'+esc(MP.nw.qty)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
+  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b>'+mbMapPickBox()+'<div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" list="dl_kc" oninput="mbFillMap(\'n\',\'c\')" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" oninput="mbFillMap(\'n\',\'k\')" value="'+esc(MP.nw.kain)+'"></label><label>Warna<input id="mp_nw" list="dl_kw" oninput="mbFillMap(\'n\',\'w\')" value="'+esc(MP.nw.warna)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Total Qty<input id="mp_nq" type="number" min="0.01" step="any" value="'+esc(MP.nw.qty)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
   if(!rs.length)h+='<div class="empty" style="margin-top:8px">Rak '+esc(MP.rak)+' masih kosong.</div>';
   else{
    h+='<div class="tw" style="margin-top:8px"><table style="min-width:960px"><tr><th>Roll</th><th>Kode</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty</th><th>Satuan</th><th>Rak</th><th>Status</th><th></th></tr>'+rs.map(function(r){
@@ -955,7 +957,7 @@ function ofFilter(){
 function vPick(){
  var sv=stockVars();
  var h='<h2>Picker</h2><p class="hint">Isi No. PO dan No. Packing List, lalu sistem memilih roll dengan prinsip FIFO (stok tertua dulu). Picker wajib menentukan rak asal setiap pengambilan, dan stok rak tersebut otomatis berkurang.</p>';
- h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div><button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
+ h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div>'+((!sv.length&&mbList().length)?'<p class="hint" style="margin-top:6px">Master barang berisi '+mbList().length+' item, namun stok di rak masih 0. Barang tampil di sini setelah diterima di 1. Inbound (SJ) dan ditempatkan ke rak di 2. Masuk Rak / Mapping.</p>':'')+'<button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
  var a=S.orders.filter(function(o){return o.st==='Baru'});
  h+='<h2>Daftar pick (Picker)</h2>';
  h+='<datalist id="rkp">'+Object.keys(occ()).sort().map(function(k){return '<option value="'+k+'">'}).join('')+'</datalist>';
@@ -1735,8 +1737,82 @@ function vRet(){
 }
 
 /* ===== Master barang (impor Excel & isi otomatis per divisi) ===== */
-var MBD=[],MB={q:'',imp:'',rep:false,all:false,add:{kode:'',kain:'',warna:'',u:''}};
+var MBD=[],MB={q:'',imp:'',rep:false,all:false,sjQ:'',sjIdx:'',mpQ:'',mpIdx:'',add:{kode:'',kain:'',warna:'',u:''}};
 function mbList(){return SH?MBD:(S.master||[])}
+function mbOptHtml(q,selVal,emptyLbl){
+ var t=String(q||'').trim().toLowerCase(),ms=mbList(),out=[];
+ if(emptyLbl)out.push('<option value="">'+esc(emptyLbl)+'</option>');
+ ms.forEach(function(m,i){
+  var lbl=(m.kode?m.kode+' - ':'')+m.kain+(m.warna?', '+m.warna:'')+(m.u?' ('+m.u+')':'');
+  if(!t||lbl.toLowerCase().indexOf(t)>-1)out.push('<option value="'+i+'"'+(String(i)===String(selVal)?' selected':'')+'>'+esc(lbl)+'</option>');
+ });
+ if(!out.length||(emptyLbl&&out.length===1&&t))out.push('<option value="" disabled'+(emptyLbl?'':' selected')+'>Tidak ada Master barang cocok</option>');
+ return out.join('');
+}
+function mbPickBox(pfx){
+ if(!mbList().length)return '';
+ return '<div class="card" style="background:var(--bg);margin:10px 0"><b>Pilih cepat dari Master barang ('+mbList().length+' item)</b><div class="grid" style="margin-top:6px"><label>Cari barang (kode / nama / warna)<input id="mb_sj_q" oninput="mbSjFilter()" placeholder="Ketik untuk saring" value="'+esc(MB.sjQ||'')+'"></label><label>Pilih barang dari Master<select id="mb_sj_s">'+mbOptHtml(MB.sjQ,MB.sjIdx,'')+'</select></label></div><button class="btn g" onclick="mbPickToSJ(\''+pfx+'\')">+ Masukkan ke baris SJ</button></div>';
+}
+function mbSjFilter(){
+ MB.sjQ=v('mb_sj_q');
+ var sel=$('mb_sj_s');if(!sel)return;
+ MB.sjIdx=sel.value;
+ sel.innerHTML=mbOptHtml(MB.sjQ,MB.sjIdx,'');
+ MB.sjIdx=sel.value;
+}
+function mbPickToSJ(pfx){
+ var sel=$('mb_sj_s');if(!sel||sel.value==='')return say('Pilih barang dari Master barang lebih dulu.',1);
+ var m=mbList()[+sel.value];if(!m)return say('Barang tidak ditemukan di Master.',1);
+ MB.sjQ=v('mb_sj_q');MB.sjIdx=sel.value;
+ if(pfx==='i'){
+  syncDraft();nosync=true;
+  var idx=-1;
+  rows.forEach(function(r,i){if(idx<0&&!r.kode&&!r.kain&&!r.warna&&!r.lot&&!r.roll&&!r.qty)idx=i});
+  if(idx<0){
+   if(rows.length>=MAXI)return say('Maksimal '+MAXI+' item per SJ.',1);
+   var last=rows[rows.length-1];
+   rows.push({kode:'',kain:'',warna:'',lot:'',roll:'',qty:'',u:last?last.u:'Yard'});
+   idx=rows.length-1;
+  }
+  rows[idx]={kode:m.kode||'',kain:matchKain(m.kain),warna:m.warna||'',lot:'',roll:'',qty:'',u:m.u||rows[idx].u||'Yard'};
+  note=null;render();
+  setTimeout(function(){var e=$('i_r'+idx);if(e)e.focus()},10);
+ }else if(pfx==='ie'){
+  inEdSync();nosync=true;
+  var idx2=-1;
+  INED.items.forEach(function(r,i){if(idx2<0&&!r.kode&&!r.kain&&!r.warna&&!r.lot&&!r.roll&&!r.qty)idx2=i});
+  if(idx2<0){
+   if(INED.items.length>=MAXI)return say('Maksimal '+MAXI+' item per SJ.',1);
+   INED.items.push({kode:'',kain:'',warna:'',lot:'',roll:'',qty:'',u:'Yard',isNew:true});
+   idx2=INED.items.length-1;
+  }
+  INED.items[idx2]={kode:m.kode||'',kain:matchKain(m.kain),warna:m.warna||'',lot:'',roll:'',qty:'',u:m.u||'Yard',isNew:true};
+  note=null;render();
+  setTimeout(function(){var e=$('ie_r'+idx2);if(e)e.focus()},10);
+ }
+}
+function mbMapPickBox(){
+ if(!mbList().length)return '';
+ return '<div class="grid" style="margin-top:6px"><label>Cari Master barang<input id="mp_mb_q" oninput="mbMapFilter()" placeholder="Ketik kode / nama / warna" value="'+esc(MB.mpQ||'')+'"></label><label>Pilih cepat dari Master barang<select id="mp_mb_s" onchange="mbPickToMap()">'+mbOptHtml(MB.mpQ,MB.mpIdx,'-- Pilih dari Master barang --')+'</select></label></div>';
+}
+function mbMapFilter(){
+ MB.mpQ=v('mp_mb_q');
+ var sel=$('mp_mb_s');if(!sel)return;
+ MB.mpIdx=sel.value;
+ sel.innerHTML=mbOptHtml(MB.mpQ,MB.mpIdx,'-- Pilih dari Master barang --');
+ MB.mpIdx=sel.value;
+}
+function mbPickToMap(){
+ var sel=$('mp_mb_s');if(!sel||sel.value==='')return;
+ var m=mbList()[+sel.value];if(!m)return;
+ MB.mpIdx=sel.value;
+ if($('mp_nc'))$('mp_nc').value=m.kode||'';
+ if($('mp_nk'))$('mp_nk').value=m.kain||'';
+ if($('mp_nw'))$('mp_nw').value=m.warna||'';
+ if($('mp_nu')&&m.u)$('mp_nu').value=m.u;
+ mpSync();
+ if($('mp_np'))$('mp_np').focus();
+}
 function syncMasterKain(){
  mbList().forEach(function(m){if(m.kain)matchKain(m.kain)});
 }
@@ -1796,6 +1872,10 @@ function mbOpenSec(){
  setTimeout(function(){var e=$('mb_sec');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})},20);
 }
 function mbSync(){
+ if($('mb_sj_q'))MB.sjQ=v('mb_sj_q');
+ if($('mb_sj_s'))MB.sjIdx=$('mb_sj_s').value;
+ if($('mp_mb_q'))MB.mpQ=v('mp_mb_q');
+ if($('mp_mb_s'))MB.mpIdx=$('mp_mb_s').value;
  if(!$('mb_sec'))return;
  if($('mb_q'))MB.q=v('mb_q');
  if($('mb_imp'))MB.imp=$('mb_imp').value;
