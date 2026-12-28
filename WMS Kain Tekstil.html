@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PT BUDI AGUNG SENTOSA — Warehouse System</title>
+<script>try{var _t=localStorage.getItem('wms-theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
 --bg:#f3f5f4;--sf:#fff;--tx:#1d2524;--mu:#5d6967;--bd:#d3dad8;--ac:#0f6b63;--act:#fff;--wr:#a8530b;--er:#b3261e;--ok:#1b7a3d;--ch:#e6efed}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121817;--sf:#1a2220;--tx:#e6ecea;--mu:#9aa8a5;--bd:#2e3b38;--ac:#4cc2b5;--act:#07201d;--wr:#f0a35e;--er:#ff8a80;--ok:#6fd08f;--ch:#243230}}
-:root[data-theme="dark"]{--bg:#121817;--sf:#1a2220;--tx:#e6ecea;--mu:#9aa8a5;--bd:#2e3b38;--ac:#4cc2b5;--act:#07201d;--wr:#f0a35e;--er:#ff8a80;--ok:#6fd08f;--ch:#243230}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121817;--sf:#1a2220;--tx:#e6ecea;--mu:#9aa8a5;--bd:#2e3b38;--ac:#4cc2b5;--act:#07201d;--wr:#f0a35e;--er:#ff8a80;--ok:#6fd08f;--ch:#243230}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121817;--sf:#1a2220;--tx:#e6ecea;--mu:#9aa8a5;--bd:#2e3b38;--ac:#4cc2b5;--act:#07201d;--wr:#f0a35e;--er:#ff8a80;--ok:#6fd08f;--ch:#243230}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;text-transform:uppercase}
@@ -108,6 +109,9 @@ details.sec>summary::before{content:"\25B8";font-size:14px;color:var(--mu);trans
 details.sec[open]>summary::before{transform:rotate(90deg)}
 details.sec>summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 header p.hint{margin:1px 0}
+.tbar{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tbtn{border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:5px 10px;border-radius:7px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.tbtn[aria-pressed="true"]{background:var(--ac);color:var(--act);border-color:var(--ac)}
 @media print{details.sec>summary{display:none}}
 details.tip{margin-top:2px}
 details.tip>summary{cursor:pointer;color:var(--ac);font-size:12.5px;list-style:none;display:inline-block}
@@ -118,9 +122,24 @@ details.tip>summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px
 </style>
 </head>
 <body>
-<header><h1>PT BUDI AGUNG SENTOSA</h1><p style="margin:2px 0 0;font-weight:600;color:var(--tx);font-size:14.5px">Warehouse System</p><p>Alur gudang per divisi: dari surat jalan masuk sampai muat kendaraan.</p><p id="mode" class="hint" role="status">Mode lokal (data hanya di perangkat ini)</p><p id="who" class="hint"></p></header>
+<header><div class="row" style="align-items:center"><div><h1>PT BUDI AGUNG SENTOSA</h1><p style="margin:2px 0 0;font-weight:600;color:var(--tx);font-size:14.5px">Warehouse System</p></div><div class="tbar noprint" role="group" aria-label="Pilih tema tampilan"><button type="button" class="tbtn" id="th_light" onclick="setTheme('light')">Terang</button><button type="button" class="tbtn" id="th_dark" onclick="setTheme('dark')">Gelap</button><button type="button" class="tbtn" id="th_auto" onclick="setTheme('')">Otomatis</button></div></div><p>Alur gudang per divisi: dari surat jalan masuk sampai muat kendaraan.</p><p id="mode" class="hint" role="status">Mode lokal (data hanya di perangkat ini)</p><p id="who" class="hint"></p></header>
 <nav id="nav" role="tablist"></nav>
 <main id="app"></main>
+<script>
+function syncThemeBtns(){
+ var cur='';try{cur=localStorage.getItem('wms-theme')||''}catch(e){}
+ if(cur!=='light'&&cur!=='dark')cur='';
+ var m={th_light:'light',th_dark:'dark',th_auto:''};
+ Object.keys(m).forEach(function(id){var b=document.getElementById(id);if(b)b.setAttribute('aria-pressed',String(cur===m[id]))});
+}
+function setTheme(t){
+ var root=document.documentElement;
+ if(t==='light'||t==='dark'){root.setAttribute('data-theme',t);try{localStorage.setItem('wms-theme',t)}catch(e){}}
+ else{root.removeAttribute('data-theme');try{localStorage.removeItem('wms-theme')}catch(e){}}
+ syncThemeBtns();
+}
+syncThemeBtns();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js"></script>
 <script src="./wms-supabase.js"></script>
