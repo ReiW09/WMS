@@ -132,7 +132,7 @@ var tab='dash',note=null,S=load()||seed();
 function load(){try{return JSON.parse(localStorage.getItem('wms-kain-v1'))}catch(e){return null}}
 function save(){if(SH){persist();return}try{localStorage.setItem('wms-kain-v1',JSON.stringify(S))}catch(e){setMode('Gagal menyimpan ke perangkat (memori penuh): '+((e&&e.message)||'QuotaExceeded'),1)}}
 function seed(){
- var s={n:0,sjs:[],rolls:[],orders:[],on:1000};
+ var s={n:0,sjs:[],rolls:[],orders:[],on:1000,log:[],opname:[],opscan:[],retur:[],master:[]};
  S=s;
  s.sjs.push({no:'SJ-0911',sup:'PT Sinar Tekstil',status:'cek',items:[{kain:'Cotton Combed 30s',warna:'Hitam',lot:'L2411',roll:10,qty:1000,u:'Meter'}]});
  s.sjs.push({no:'SJ-0912',sup:'CV Mitra Benang',status:'cek',items:[{kain:'Denim 12oz',warna:'Indigo',lot:'L2412',roll:6,qty:480,u:'Yard'},{kain:'Linen Blend',warna:'Krem',lot:'L2413',roll:4,qty:120,u:'Kg'}]});
@@ -162,7 +162,7 @@ function say(t,e){note={t:t,e:e};render()}
 function tabs(){$('nav').innerHTML=TABS.filter(function(t){return tabOK(t[0])}).map(function(t){return (t[0]==='in'||t[0]==='lbl'?'<span class="nsep" aria-hidden="true"></span>':'')+'<button class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='users'&&pendingReq()?' ('+pendingReq()+')':'')+'</button>'}).join('')}
 function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
 function render(){
- if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync()}nosync=false;
+ if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync();mbSync()}nosync=false;
  tabs();
  var h=note?'<div class="msg'+(note.e?' e':'')+'" role="status">'+esc(note.t)+'</div>':'';
  if(!tabOK(tab)){var ft=TABS.filter(function(t){return tabOK(t[0])})[0];if(ft)tab=ft[0]}
@@ -176,11 +176,12 @@ function vDash(){
  var inst=S.rolls.filter(function(r){return r.st==='instock'});
  var tmu={};inst.forEach(function(r){tmu[U(r)]=(tmu[U(r)]||0)+r.m});var tm=Object.keys(tmu).map(function(k){return fmt(tmu[k])+' '+k}).join(', ')||'0';
  var c=[['SJ menunggu cek',S.sjs.filter(function(s){return s.status==='cek'}).length,'in'],['Roll menunggu rak',cnt('receiving'),'rak'],['Order perlu pick',ocnt('Baru'),'pick'],['Order perlu dicek',ocnt('Picked'),'chk'],['Menunggu invoice',ocnt('Menunggu Invoice'),'pay'],['Menunggu bayar / COD',ocnt('Menunggu Pembayaran'),'pay'],['Siap muat',ocnt('Siap Muat'),'load']];
- var h='<h2>Ringkasan</h2><div class="grid">'+c.map(function(x){return '<div class="card" style="border-left:6px solid var(--c-'+x[2]+')"><div class="big">'+x[1]+'</div><div class="hint">'+x[0]+'</div>'+(tabOK(x[2])?'<button class="btn g" onclick="go(\''+x[2]+'\')">Buka</button>':'')+'</div>'}).join('')+'</div>';
+ var h='<h2>Ringkasan</h2><div class="grid">'+c.map(function(x){return '<div class="card" style="border-left:6px solid var(--c-'+x[2]+')"><div class="big">'+x[1]+'</div><div class="hint">'+x[0]+'</div>'+(tabOK(x[2])?'<button class="btn g" onclick="go(\''+x[2]+'\')">Buka</button>':'')+'</div>'}).join('')+'<div class="card" style="border-left:6px solid var(--ac)"><div class="big">'+mbList().length+'</div><div class="hint">Master barang</div><button class="btn g" onclick="mbOpenSec()">Buka</button></div></div>';
  h+='<h2>Stok di rak</h2><p class="hint">'+inst.length+' roll, total '+tm+'.</p>';
  var g={};inst.forEach(function(r){var k=(r.kode||'')+' | '+r.kain+' | '+r.warna+' | '+U(r);g[k]=g[k]||{r:0,m:0};g[k].r++;g[k].m+=r.m});
  var ks=Object.keys(g);
  h+=ks.length?'<div class="card tw"><table><tr><th>Kain</th><th>Warna</th><th>Roll</th><th>Jumlah</th></tr>'+ks.map(function(k){var p=k.split(' | ');return '<tr><td>'+esc(p[0]?p[0]+' - '+p[1]:p[1])+'</td><td>'+esc(p[2])+'</td><td>'+g[k].r+'</td><td>'+fmt(g[k].m)+' '+p[3]+eq(g[k].m,p[3])+'</td></tr>'}).join('')+'</table></div>':'<div class="empty">Belum ada stok di rak. Mulai dari Inbound.</div>';
+ h+=mbCard();
  h+=rakStok();
  h+=cvCard();
  h+=adminBtns();
@@ -216,8 +217,8 @@ function vIn(){
  h+='<div class="card"><b>Daftarkan SJ baru</b><div class="grid"><label>No. SJ<input id="s_no" value="'+esc(dh.no)+'"></label><label>Supplier<input id="s_sup" value="'+esc(dh.sup)+'"></label></div>';
  h+=impCard();
  h+=dupNotice();
- h+='<p class="hint">Item barang: '+rows.length+' / '+MAXI+'. Warna dan lot boleh dikosongkan.</p><datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+rows.map(function(r,i){
-  return '<tr><td>'+(i+1)+'</td><td><input id="i_c'+i+'" aria-label="Kode barang '+(i+1)+'" value="'+esc(r.kode||'')+'"></td><td><input id="i_k'+i+'" list="dl_k" aria-label="Nama barang '+(i+1)+'" value="'+esc(r.kain)+'"></td><td><input id="i_w'+i+'" aria-label="Warna '+(i+1)+'" value="'+esc(r.warna)+'"></td><td><input id="i_l'+i+'" aria-label="Lot '+(i+1)+'" value="'+esc(r.lot)+'"></td><td><input id="i_r'+i+'" aria-label="Qty roll '+(i+1)+'" type="number" min="1" oninput="dgLive()" value="'+esc(r.roll)+'"></td><td><input id="i_q'+i+'" aria-label="Qty '+(i+1)+'" type="number" min="0" step="any" oninput="dgLive()" value="'+esc(r.qty)+'"></td><td><select id="i_u'+i+'" aria-label="Satuan '+(i+1)+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===r.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></td><td style="white-space:nowrap"><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="splOpen('+i+')" aria-label="Bagi baris '+(i+1)+'">Bagi</button><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="dupRow('+i+')" aria-label="Salin baris '+(i+1)+'">Salin</button><button class="btn s" style="margin:0;padding:6px 8px" onclick="delRow('+i+')" aria-label="Hapus baris '+(i+1)+'">Hapus</button></td></tr>'+(SPL.i===i?splPanel(i):'')}).join('')+'</table></div>';
+ h+='<p class="hint">Item barang: '+rows.length+' / '+MAXI+'. Warna dan lot boleh dikosongkan. Ketik Kode Barang atau Nama Barang untuk isi otomatis dari Master barang.</p>'+mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+rows.map(function(r,i){
+  return '<tr><td>'+(i+1)+'</td><td><input id="i_c'+i+'" list="dl_kc" aria-label="Kode barang '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'c\')" value="'+esc(r.kode||'')+'"></td><td><input id="i_k'+i+'" list="dl_k" aria-label="Nama barang '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'k\')" value="'+esc(r.kain)+'"></td><td><input id="i_w'+i+'" list="dl_kw" aria-label="Warna '+(i+1)+'" oninput="mbFillRow(\'i\','+i+',\'w\')" value="'+esc(r.warna)+'"></td><td><input id="i_l'+i+'" aria-label="Lot '+(i+1)+'" value="'+esc(r.lot)+'"></td><td><input id="i_r'+i+'" aria-label="Qty roll '+(i+1)+'" type="number" min="1" oninput="dgLive()" value="'+esc(r.roll)+'"></td><td><input id="i_q'+i+'" aria-label="Qty '+(i+1)+'" type="number" min="0" step="any" oninput="dgLive()" value="'+esc(r.qty)+'"></td><td><select id="i_u'+i+'" aria-label="Satuan '+(i+1)+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===r.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></td><td style="white-space:nowrap"><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="splOpen('+i+')" aria-label="Bagi baris '+(i+1)+'">Bagi</button><button class="btn g" style="margin:0 3px 0 0;padding:6px 8px" onclick="dupRow('+i+')" aria-label="Salin baris '+(i+1)+'">Salin</button><button class="btn s" style="margin:0;padding:6px 8px" onclick="delRow('+i+')" aria-label="Hapus baris '+(i+1)+'">Hapus</button></td></tr>'+(SPL.i===i?splPanel(i):'')}).join('')+'</table></div>';
  h+='<button class="btn g" onclick="addRow(1)">+ Tambah baris</button> <button class="btn g" onclick="addRow(5)">+ 5 baris</button> <button class="btn" onclick="addSJ()">Simpan SJ</button></div>';
  var p=S.sjs.filter(function(s){return s.status==='cek'});
  h+='<h2>SJ menunggu cek fisik</h2>';
@@ -309,9 +310,9 @@ function inEditView(){
  var h='<h2>Edit SJ Inbound: '+esc(s.no)+'</h2><p class="hint">'+(cek?'SJ belum diterima (menunggu cek fisik). Semua kolom item dapat diubah.':'SJ sudah diterima (No. IN: '+esc(s.inNo||'-')+'). Perubahan metadata barang otomatis memperbarui data roll terkait. Qty hanya bisa diubah jika seluruh roll item masih di gudang (belum dipakai order).')+' Setiap penyimpanan wajib menyertakan <b>alasan perubahan</b> dan <b>kode keamanan dari Admin</b>.</p>';
  if(!(sc&&sc.hash))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengatur kode keamanan di bagian bawah tab Inbound terlebih dulu.</div>';
  h+='<div class="card"><div class="grid"><label>No. SJ<input value="'+esc(s.no)+'" disabled></label><label>Supplier<input id="ie_sup" value="'+esc(INED.sup)+'"></label></div>';
- h+='<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+INED.items.map(function(it,i){
+ h+=mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:900px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+INED.items.map(function(it,i){
   var disR=!cek,disQ=!cek&&it.locked;
-  return '<tr><td>'+(i+1)+'</td><td><input id="ie_c'+i+'" value="'+esc(it.kode)+'"></td><td><input id="ie_k'+i+'" list="dl_k" value="'+esc(it.kain)+'"></td><td><input id="ie_w'+i+'" value="'+esc(it.warna)+'"></td><td><input id="ie_l'+i+'" value="'+esc(it.lot)+'"></td><td>'+(disR?'<span>'+esc(it.roll)+'</span>':'<input id="ie_r'+i+'" type="number" min="1" value="'+esc(it.roll)+'">')+'</td><td>'+(disQ?'<span>'+fmt(it.qty)+'</span> <span class="tag w">Dipakai order</span>':'<input id="ie_q'+i+'" type="number" min="0" step="any" value="'+esc(it.qty)+'">')+'</td><td>'+(disQ?'<span>'+esc(it.u)+'</span>':'<select id="ie_u'+i+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td>'+(cek?'<button class="btn s" style="margin:0;padding:6px 8px" onclick="inEdDel('+i+')">Hapus</button>':'')+'</td></tr>'}).join('')+'</table></div>';
+  return '<tr><td>'+(i+1)+'</td><td><input id="ie_c'+i+'" list="dl_kc" oninput="mbFillRow(\'ie\','+i+',\'c\','+(disQ?1:0)+')" value="'+esc(it.kode)+'"></td><td><input id="ie_k'+i+'" list="dl_k" oninput="mbFillRow(\'ie\','+i+',\'k\','+(disQ?1:0)+')" value="'+esc(it.kain)+'"></td><td><input id="ie_w'+i+'" list="dl_kw" oninput="mbFillRow(\'ie\','+i+',\'w\','+(disQ?1:0)+')" value="'+esc(it.warna)+'"></td><td><input id="ie_l'+i+'" value="'+esc(it.lot)+'"></td><td>'+(disR?'<span>'+esc(it.roll)+'</span>':'<input id="ie_r'+i+'" type="number" min="1" value="'+esc(it.roll)+'">')+'</td><td>'+(disQ?'<span>'+fmt(it.qty)+'</span> <span class="tag w">Dipakai order</span>':'<input id="ie_q'+i+'" type="number" min="0" step="any" value="'+esc(it.qty)+'">')+'</td><td>'+(disQ?'<span>'+esc(it.u)+'</span>':'<select id="ie_u'+i+'">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td>'+(cek?'<button class="btn s" style="margin:0;padding:6px 8px" onclick="inEdDel('+i+')">Hapus</button>':'')+'</td></tr>'}).join('')+'</table></div>';
  if(cek)h+='<button class="btn g" onclick="inEdAdd()">+ Tambah baris</button>';
  h+='<div class="grid" style="margin-top:10px"><label>Alasan perubahan (wajib)<input id="ie_ket" value="'+esc(INED.ket)+'" placeholder="Contoh: salah ketik qty / warna dari SJ"></label><label>Kode keamanan Admin (wajib)<input id="ie_pin" type="password" autocomplete="off" value="'+esc(INED.pin)+'" placeholder="Minta kode keamanan ke Admin"></label></div>';
  h+='<button class="btn" onclick="inEditSave()">Simpan perubahan</button> <button class="btn g" onclick="inEditCancel()">Batal edit</button></div>';
@@ -594,7 +595,7 @@ function importRows(a){
  if(hdr){
   var map={lot:/lot|batch/i,kode:/kode|sku|code/i,kain:/nama|kain|item|barang/i,warna:/warna|colou?r/i,roll:/roll/i,u:/satuan|unit|uom/i,qty:/jumlah|qty|quantity|panjang|berat|meter|kg|yard/i},f={};
   a[0].forEach(function(c,i){c=String(c);for(var k in map){if(f[k]===undefined&&map[k].test(c)){f[k]=i;if(k==='qty'){var m=c.match(/yard|meter|kg/i);if(m)hu=normU(m[0])}break}}});
-  if(f.kain!==undefined&&f.roll!==undefined&&f.qty!==undefined)ix=Object.assign({kode:-1,kain:-1,warna:-1,lot:-1,roll:-1,qty:-1,u:-1},f);
+  if((f.kain!==undefined||f.kode!==undefined)&&f.roll!==undefined&&f.qty!==undefined)ix=Object.assign({kode:-1,kain:-1,warna:-1,lot:-1,roll:-1,qty:-1,u:-1},f);
   a=a.slice(1);
  }
  var dflt=hu||(four?'Yard':'Meter'),ok=[],err=[];
@@ -602,6 +603,9 @@ function importRows(a){
   var ln=i+(hdr?2:1);
   function g(k){return ix[k]>=0&&r[ix[k]]!=null?String(r[ix[k]]).trim():''}
   var kode=g('kode'),kain=g('kain'),w=g('warna'),lot=g('lot'),ro=parseNum(g('roll')),q=parseNum(g('qty')),ut=g('u'),u=ut?normU(ut):dflt;
+  var mbm=kode?mbByKode(kode):null;
+  if(mbm){if(!kain)kain=mbm.kain;if(!w&&mbm.warna)w=mbm.warna;if(!ut&&mbm.u)u=mbm.u}
+  else if(kain){var mbu=mbFindUnique(kain,w);if(mbu){if(!kode&&mbu.kode)kode=mbu.kode;if(!w&&mbu.warna)w=mbu.warna;if(!ut&&mbu.u)u=mbu.u}}
   var why=!kain?'nama barang kosong':!(ro>0&&ro%1===0)?'qty roll tidak valid':!(q>0)?'qty tidak valid':!u?'satuan tidak dikenal':'';
   if(why)err.push('baris '+ln+': '+why);
   else ok.push({kode:kode,kain:matchKain(kain),warna:w,lot:lot,roll:String(ro),qty:String(q),u:u});
@@ -803,14 +807,14 @@ function mpCard(){
   if(recv.length){
    h+='<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:220px">Tambah roll menunggu ke rak '+esc(MP.rak)+'<select id="mp_add"><option value="">-- Pilih roll menunggu --</option>'+recv.map(function(r){return '<option value="'+r.id+'">'+r.id+' | '+esc(lb(r))+' ('+r.m+' '+U(r)+')</option>'}).join('')+'</select></label><button class="btn g" style="margin:0" onclick="mpAddRecv()">+ Masukkan ke rak</button></div>';
   }
-  h+='<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
-  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b><div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" value="'+esc(MP.nw.kain)+'"></label><label>Warna<input id="mp_nw" value="'+esc(MP.nw.warna)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Total Qty<input id="mp_nq" type="number" min="0.01" step="any" value="'+esc(MP.nw.qty)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
+  h+=mbDatalists()+'<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
+  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b><div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" list="dl_kc" oninput="mbFillMap(\'n\',\'c\')" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" oninput="mbFillMap(\'n\',\'k\')" value="'+esc(MP.nw.kain)+'"></label><label>Warna<input id="mp_nw" list="dl_kw" oninput="mbFillMap(\'n\',\'w\')" value="'+esc(MP.nw.warna)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Total Qty<input id="mp_nq" type="number" min="0.01" step="any" value="'+esc(MP.nw.qty)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
   if(!rs.length)h+='<div class="empty" style="margin-top:8px">Rak '+esc(MP.rak)+' masih kosong.</div>';
   else{
    h+='<div class="tw" style="margin-top:8px"><table style="min-width:960px"><tr><th>Roll</th><th>Kode</th><th>Nama Barang</th><th>Warna</th><th>Lot</th><th>Qty</th><th>Satuan</th><th>Rak</th><th>Status</th><th></th></tr>'+rs.map(function(r){
     var e=MP.ed[r.id]||(MP.ed[r.id]={kode:r.kode||'',kain:r.kain||'',warna:r.warna||'',lot:r.lot||'',m:String(r.m),u:U(r),rak:r.rak});
-    var lk=(r.st==='reserved');
-    return '<tr><td><b>'+esc(r.id)+'</b></td><td>'+(lk?esc(r.kode||'-'):'<input id="mp_c_'+r.id+'" value="'+esc(e.kode)+'" style="min-width:85px">')+'</td><td>'+(lk?esc(r.kain):'<input id="mp_k_'+r.id+'" list="dl_km" value="'+esc(e.kain)+'" style="min-width:140px">')+'</td><td>'+(lk?esc(r.warna||'-'):'<input id="mp_w_'+r.id+'" value="'+esc(e.warna)+'" style="min-width:80px">')+'</td><td>'+(lk?esc(r.lot||'-'):'<input id="mp_l_'+r.id+'" value="'+esc(e.lot)+'" style="min-width:75px">')+'</td><td>'+(lk?fmt(r.m):'<input id="mp_m_'+r.id+'" type="number" min="0.01" step="any" value="'+esc(e.m)+'" style="width:85px">')+'</td><td>'+(lk?esc(U(r)):'<select id="mp_u_'+r.id+'" style="min-width:80px">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===e.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td><input id="mp_r_'+r.id+'" list="rk" value="'+esc(e.rak)+'" style="width:95px"></td><td><span class="tag '+(lk?'w':'o')+'">'+(lk?'Dialokasikan':'Tersedia')+'</span></td><td>'+(lk?'':'<button class="btn s" style="margin:0;padding:5px 8px" onclick="mpUnplace(\''+r.id+'\')">Lepas</button>')+'</td></tr>'}).join('')+'</table></div>';
+    var lk=(r.st==='reserved'),rid=escJs(r.id);
+    return '<tr><td><b>'+esc(r.id)+'</b></td><td>'+(lk?esc(r.kode||'-'):'<input id="mp_c_'+r.id+'" list="dl_kc" oninput="mbFillMap(\''+rid+'\',\'c\')" value="'+esc(e.kode)+'" style="min-width:85px">')+'</td><td>'+(lk?esc(r.kain):'<input id="mp_k_'+r.id+'" list="dl_km" oninput="mbFillMap(\''+rid+'\',\'k\')" value="'+esc(e.kain)+'" style="min-width:140px">')+'</td><td>'+(lk?esc(r.warna||'-'):'<input id="mp_w_'+r.id+'" list="dl_kw" oninput="mbFillMap(\''+rid+'\',\'w\')" value="'+esc(e.warna)+'" style="min-width:80px">')+'</td><td>'+(lk?esc(r.lot||'-'):'<input id="mp_l_'+r.id+'" value="'+esc(e.lot)+'" style="min-width:75px">')+'</td><td>'+(lk?fmt(r.m):'<input id="mp_m_'+r.id+'" type="number" min="0.01" step="any" value="'+esc(e.m)+'" style="width:85px">')+'</td><td>'+(lk?esc(U(r)):'<select id="mp_u_'+r.id+'" style="min-width:80px">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===e.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select>')+'</td><td><input id="mp_r_'+r.id+'" list="rk" value="'+esc(e.rak)+'" style="width:95px"></td><td><span class="tag '+(lk?'w':'o')+'">'+(lk?'Dialokasikan':'Tersedia')+'</span></td><td>'+(lk?'':'<button class="btn s" style="margin:0;padding:5px 8px" onclick="mpUnplace(\''+r.id+'\')">Lepas</button>')+'</td></tr>'}).join('')+'</table></div>';
    h+='<div class="grid" style="margin-top:8px"><label>Catatan mapping (opsional)<input id="mp_ket" value="'+esc(MP.ket)+'" placeholder="Contoh: koreksi data fisik di rak"></label></div><button class="btn" onclick="mpSave()">Simpan perubahan mapping</button>';
   }
  }
@@ -933,9 +937,25 @@ function vChk(){
  h+=q.length?'<div class="card tw"><table><tr><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Roll</th><th></th></tr>'+q.map(function(x){return '<tr><td>'+esc(x.po||'-')+'</td><td>'+esc(x.pl||'-')+'</td><td>'+esc(x.cust)+'</td><td>'+x.rolls.length+'</td><td><button class="btn g" style="margin:0" onclick="chkOpen(\''+x.no+'\')">Buka</button></td></tr>'}).join('')+'</table></div>':'<div class="empty">Tidak ada order yang menunggu dicek.</div>';
  return h;
 }
+function pickStockOpts(sv,q){
+ var t=String(q||'').trim().toLowerCase(),out=[];
+ sv.forEach(function(x,i){
+  var txt=lb(x)+' ('+x.roll+' roll, '+fmt(x.m)+' '+x.u+')';
+  if(!t||txt.toLowerCase().indexOf(t)>-1)out.push('<option value="'+i+'"'+(String(i)===OF.v?' selected':'')+'>'+esc(txt)+'</option>');
+ });
+ return out.length?out.join(''):'<option value="" disabled selected>Tidak ada stok cocok</option>';
+}
+function ofFilter(){
+ OF.q=v('o_q');
+ var sel=$('o_v');if(!sel)return;
+ OF.v=sel.value;
+ sel.innerHTML=pickStockOpts(stockVars(),OF.q);
+ OF.v=sel.value;
+}
 function vPick(){
+ var sv=stockVars();
  var h='<h2>Picker</h2><p class="hint">Isi No. PO dan No. Packing List, lalu sistem memilih roll dengan prinsip FIFO (stok tertua dulu). Picker wajib menentukan rak asal setiap pengambilan, dan stok rak tersebut otomatis berkurang.</p>';
- h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+stockVars().map(function(x,i){return '<option value="'+i+'"'+(String(i)===OF.v?' selected':'')+'>'+esc(lb(x))+' ('+x.roll+' roll, '+fmt(x.m)+' '+x.u+')</option>'}).join('')+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div><button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
+ h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div><button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
  var a=S.orders.filter(function(o){return o.st==='Baru'});
  h+='<h2>Daftar pick (Picker)</h2>';
  h+='<datalist id="rkp">'+Object.keys(occ()).sort().map(function(k){return '<option value="'+k+'">'}).join('')+'</datalist>';
@@ -950,7 +970,7 @@ function tot(o){return r2(o.rolls.reduce(function(a,id){var r=rl(id);return a+(r
 var OF={};
 function ofSync(){
  if(!$('o_po'))return;
- OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),al:v('o_al'),v:v('o_v'),m:v('o_m'),u:v('o_u')};
+ OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),al:v('o_al'),q:v('o_q'),v:v('o_v'),m:v('o_m'),u:v('o_u')};
 }
 function pp(o){return 'PO: '+esc(o.po||'-')+' | Packing List: '+esc(o.pl||'-')}
 function logAdd(t,r,o){
@@ -1017,9 +1037,11 @@ function selRollsPcs(x,pcs){
  return {pick:pick,s:t,n:av.length};
 }
 async function addOrder(){if(!hasRole('picker'))return deny('picker');
- var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),al=v('o_al'),pcs=+v('o_m'),x=stockVars()[+v('o_v')];
- OF={po:po,pl:pl,c:c,al:al,m:v('o_m'),v:v('o_v'),u:v('o_u')};
- if(!x)return say('Belum ada stok di rak untuk dipesan.',1);
+ var sv=stockVars(),svIdx=v('o_v');
+ var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),al=v('o_al'),pcs=+v('o_m'),x=(svIdx!==''&&svIdx!=null)?sv[+svIdx]:null;
+ OF={po:po,pl:pl,c:c,al:al,q:v('o_q'),m:v('o_m'),v:svIdx,u:v('o_u')};
+ if(!sv.length)return say('Belum ada stok di rak untuk dipesan.',1);
+ if(!x)return say('Pilih barang yang tersedia dari daftar (kosongkan pencarian jika perlu).',1);
  if(!po||!pl||!c||!(pcs>=1)||(pcs%1!==0))return say('Isi No. PO, No. Packing List, pelanggan, dan jumlah PCS (bilangan bulat minimal 1).',1);
  if(S.orders.some(function(o){return o.st!=='Batal'&&(o.pl||'').toLowerCase()===pl.toLowerCase()}))return say('No. Packing List '+pl+' sudah dipakai.',1);
  var ru=v('o_u')||x.u;
@@ -1712,6 +1734,252 @@ function vRet(){
  return h;
 }
 
+/* ===== Master barang (impor Excel & isi otomatis per divisi) ===== */
+var MBD=[],MB={q:'',imp:'',rep:false,all:false,add:{kode:'',kain:'',warna:'',u:''}};
+function mbList(){return SH?MBD:(S.master||[])}
+function syncMasterKain(){
+ mbList().forEach(function(m){if(m.kain)matchKain(m.kain)});
+}
+syncMasterKain();
+function mbKey(m){
+ var k=String(m.kode||'').trim().toLowerCase();
+ return k?('C:'+k):('N:'+String(m.kain||'').trim().toLowerCase()+'|'+String(m.warna||'').trim().toLowerCase());
+}
+function mbByKode(kode){
+ var k=String(kode||'').trim().toLowerCase();
+ if(!k)return null;
+ return mbList().filter(function(m){return String(m.kode||'').trim().toLowerCase()===k})[0]||null;
+}
+function mbFindUnique(kain,warna){
+ var kn=String(kain||'').trim().toLowerCase(),wn=String(warna||'').trim().toLowerCase();
+ if(!kn)return null;
+ var ms=mbList().filter(function(m){return String(m.kain||'').trim().toLowerCase()===kn});
+ if(wn){var wm=ms.filter(function(m){return String(m.warna||'').trim().toLowerCase()===wn});if(wm.length)ms=wm}
+ return ms.length===1?ms[0]:null;
+}
+function mbDatalists(){
+ var ms=mbList(),seenW={},ws=[];
+ ms.forEach(function(m){if(m.warna&&!seenW[m.warna.toLowerCase()]){seenW[m.warna.toLowerCase()]=1;ws.push(m.warna)}});
+ S.rolls.forEach(function(r){if(r.warna&&!seenW[r.warna.toLowerCase()]){seenW[r.warna.toLowerCase()]=1;ws.push(r.warna)}});
+ var kc=ms.filter(function(m){return m.kode}).map(function(m){
+  var lbl=m.kain+(m.warna?' - '+m.warna:'')+(m.u?' ('+m.u+')':'');
+  return '<option value="'+esc(m.kode)+'">'+esc(lbl)+'</option>';
+ }).join('');
+ return '<datalist id="dl_kc">'+kc+'</datalist><datalist id="dl_kw">'+ws.sort().map(function(w){return '<option value="'+esc(w)+'">'}).join('')+'</datalist>';
+}
+function mbFillRow(pfx,i,src,lockQ){
+ var ce=$(pfx+'_c'+i),ke=$(pfx+'_k'+i),we=$(pfx+'_w'+i),ue=$(pfx+'_u'+i);
+ if(!ce||!ke)return;
+ var m=null;
+ if(src==='c')m=mbByKode(ce.value);
+ else if(!ce.value.trim())m=mbFindUnique(ke.value,we?we.value:'');
+ if(m){
+  if(src==='c'){if(m.kain)ke.value=m.kain;if(we&&m.warna)we.value=m.warna}
+  else{if(!ce.value.trim()&&m.kode)ce.value=m.kode;if(we&&!we.value.trim()&&m.warna)we.value=m.warna}
+  if(ue&&!lockQ&&m.u)ue.value=m.u;
+ }
+ if(pfx==='i')dgLive();
+}
+function mbFillMap(id,src){
+ var ce=$('mp_'+(id==='n'?'nc':'c_'+id)),ke=$('mp_'+(id==='n'?'nk':'k_'+id)),we=$('mp_'+(id==='n'?'nw':'w_'+id)),ue=$('mp_'+(id==='n'?'nu':'u_'+id));
+ if(!ce||!ke)return;
+ var m=null;
+ if(src==='c')m=mbByKode(ce.value);
+ else if(!ce.value.trim())m=mbFindUnique(ke.value,we?we.value:'');
+ if(!m)return;
+ if(src==='c'){if(m.kain)ke.value=m.kain;if(we&&m.warna)we.value=m.warna}
+ else{if(!ce.value.trim()&&m.kode)ce.value=m.kode;if(we&&!we.value.trim()&&m.warna)we.value=m.warna}
+ if(ue&&m.u)ue.value=m.u;
+}
+function mbOpenSec(){
+ DT['Master barang']=true;nosync=true;note=null;render();
+ setTimeout(function(){var e=$('mb_sec');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})},20);
+}
+function mbSync(){
+ if(!$('mb_sec'))return;
+ if($('mb_q'))MB.q=v('mb_q');
+ if($('mb_imp'))MB.imp=$('mb_imp').value;
+ if($('mb_rep'))MB.rep=$('mb_rep').checked;
+ if($('mb_c'))MB.add={kode:v('mb_c'),kain:v('mb_k'),warna:v('mb_w'),u:v('mb_u')};
+}
+function mbFiltered(){
+ var q=String(MB.q||'').trim().toLowerCase(),ms=mbList();
+ return ms.map(function(m,i){return {m:m,i:i}}).filter(function(x){
+  if(!q)return true;
+  var t=(x.m.kode||'')+' '+(x.m.kain||'')+' '+(x.m.warna||'')+' '+(x.m.u||'');
+  return t.toLowerCase().indexOf(q)>-1;
+ });
+}
+function mbTblHtml(){
+ var f=mbFiltered(),lim=MB.all?f.length:100,show=f.slice(0,lim),adm=isAdmin();
+ if(!mbList().length)return '<div class="empty">Belum ada data Master barang. Impor dari Excel atau tambah manual.</div>';
+ if(!f.length)return '<div class="empty">Tidak ada barang yang cocok dengan pencarian "'+esc(MB.q)+'" .</div>';
+ var h='<div class="tw" style="margin-top:8px"><table style="min-width:640px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Warna</th><th>Satuan</th>'+(adm?'<th></th>':'')+'</tr>'+show.map(function(x,n){
+  var m=x.m;
+  return '<tr><td>'+(n+1)+'</td><td><b>'+esc(m.kode||'-')+'</b></td><td>'+esc(m.kain)+'</td><td>'+esc(m.warna||'-')+'</td><td>'+esc(m.u||'-')+'</td>'+(adm?'<td><button class="btn s" style="margin:0;padding:4px 8px" onclick="mbDel(\''+escJs(mbKey(m))+'\')">Hapus</button></td>':'')+'</tr>';
+ }).join('')+'</table></div>';
+ if(f.length>lim)h+='<p class="hint">Menampilkan '+lim+' dari '+f.length+' barang. <button class="btn g" style="margin:0;padding:4px 10px" onclick="mbToggleAll(true)">Tampilkan semua</button></p>';
+ else if(MB.all&&f.length>100)h+='<p class="hint"><button class="btn g" style="margin:0;padding:4px 10px" onclick="mbToggleAll(false)">Ringkas (100 baris)</button></p>';
+ return h;
+}
+function mbFilter(){MB.q=v('mb_q');var e=$('mb_list');if(e)e.innerHTML=mbTblHtml()}
+function mbToggleAll(on){mbSync();MB.all=on;nosync=true;note=null;render()}
+async function mbSaveAll(items,msg,onOk){
+ var clean=items.map(function(m){return {kode:String(m.kode||'').trim(),kain:matchKain(String(m.kain||'').trim()),warna:String(m.warna||'').trim(),u:m.u||''}});
+ if(SH){
+  try{await DBX.doc('config/master').set({items:clean,updatedAt:new Date().toLocaleString('id-ID'),by:UID})}
+  catch(e){nosync=true;return say('Gagal menyimpan Master barang: '+((e&&e.code)||(e&&e.message)),1)}
+  MBD=clean;
+ }else S.master=clean;
+ if(onOk)onOk();
+ syncMasterKain();
+ nosync=true;
+ say(msg);
+}
+function mbDownload(filename,data,mime){
+ if(DLX&&DLX.save)return DLX.save({filename:filename,data:data});
+ return new Promise(function(res,rej){
+  try{
+   var bl=new Blob([data],{type:mime||'application/octet-stream'}),url=URL.createObjectURL(bl),a=document.createElement('a');
+   a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+   setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},1000);res();
+  }catch(e){rej(e)}
+ });
+}
+function mbExportAoA(filename,sheetName,aoa){
+ nosync=true;
+ if(typeof XLSX!=='undefined'){
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=colw(aoa);XLSX.utils.book_append_sheet(wb,ws,sheetName);
+  return mbDownload(filename+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+   .then(function(){say('File '+filename+'.xlsx diunduh.')})
+   .catch(function(e){if(e&&e.code!=='declined')say('Gagal mengunduh file.',1)});
+ }
+ return mbDownload(filename+'.csv','\ufeff'+toCSV(aoa),'text/csv;charset=utf-8')
+  .then(function(){say('File '+filename+'.csv diunduh.')})
+  .catch(function(e){if(e&&e.code!=='declined')say('Gagal mengunduh file.',1)});
+}
+function mbTemplate(){
+ mbExportAoA('Template-Master-Barang','Master Barang',[
+  ['Kode Barang','Nama Barang','Warna','Satuan'],
+  ['CC30-HTM','Cotton Combed 30s','Hitam','Yard'],
+  ['CC30-PTH','Cotton Combed 30s','Putih','Yard'],
+  ['RV-NVY','Rayon Viscose','Navy','Meter'],
+  ['PD-KHK','Polyester Drill','Khaki','Kg']
+ ]);
+}
+function mbExport(){
+ var ms=mbList();
+ if(!ms.length){nosync=true;return say('Master barang masih kosong.',1)}
+ var a=[['Kode Barang','Nama Barang','Warna','Satuan']];
+ ms.forEach(function(m){a.push([m.kode||'',m.kain||'',m.warna||'',m.u||''])});
+ mbExportAoA('WMS-Master-Barang','Master Barang',a);
+}
+function mbSample(){
+ mbSync();
+ MB.imp='Kode Barang\tNama Barang\tWarna\tSatuan\nCC30-HTM\tCotton Combed 30s\tHitam\tYard\nCC30-PTH\tCotton Combed 30s\tPutih\tYard\nRV-NVY\tRayon Viscose\tNavy\tMeter\nDNM12-IND\tDenim 12oz\tIndigo\tYard\nPD-KHK\tPolyester Drill\tKhaki\tKg';
+ note=null;nosync=true;render();
+}
+function mbImportPaste(){mbSync();mbImportRows(parseText(MB.imp||''))}
+function mbImportFile(inp){
+ var f=inp.files&&inp.files[0];if(!f)return;
+ mbSync();
+ var xl=/\.xlsx?$/i.test(f.name),rd=new FileReader();
+ rd.onerror=function(){nosync=true;say('File tidak bisa dibaca.',1)};
+ rd.onload=function(){
+  try{
+   if(xl){
+    if(typeof XLSX==='undefined'){nosync=true;return say('Pustaka Excel gagal dimuat. Simpan file sebagai CSV atau tempel datanya.',1)}
+    var wb=XLSX.read(rd.result,{type:'array'});
+    mbImportRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+   }else mbImportRows(parseText(String(rd.result)));
+  }catch(e){nosync=true;say('File tidak dapat diproses: '+e.message,1)}
+ };
+ if(xl)rd.readAsArrayBuffer(f);else rd.readAsText(f);
+ inp.value='';
+}
+function mbImportRows(a){
+ if(!isAdmin())return deny('admin');
+ nosync=true;
+ a=a.filter(function(r){return r.join('').trim()});
+ while(a.length>1&&a[0].filter(function(c){return String(c||'').trim()}).length===1&&a[1].filter(function(c){return String(c||'').trim()}).length>=2)a=a.slice(1);
+ if(!a.length)return say('Tidak ada data untuk diimpor.',1);
+ var hlen=a[0].length;while(hlen>0&&!String(a[0][hlen-1]||'').trim())hlen--;
+ var map={kode:/^(kode(\s*(barang|kain))?|sku|code|part(\s*no)?)$/i,warna:/^(warna(\s*kain)?|colou?r)$/i,u:/^(satuan(\s*(barang|bawaan|default))?|unit|uom)$/i,kain:/^(nama(\s*(barang|kain|item))?|jenis(\s*kain)?|kain|item|barang|deskripsi)$/i},f={};
+ a[0].forEach(function(c,i){c=String(c).trim();for(var k in map){if(f[k]===undefined&&map[k].test(c)){f[k]=i;break}}});
+ var hdr=(f.kain!==undefined||f.kode!==undefined);
+ var ix;
+ if(hdr&&f.kain!==undefined)ix=Object.assign({kode:-1,kain:-1,warna:-1,u:-1},f);
+ else{
+  if(hdr)a=a.slice(1);
+  if(hlen<=1)ix={kode:-1,kain:0,warna:-1,u:-1};
+  else if(hlen===2)ix={kode:0,kain:1,warna:-1,u:-1};
+  else if(hlen===3)ix={kode:0,kain:1,warna:2,u:-1};
+  else ix={kode:0,kain:1,warna:2,u:3};
+ }
+ if(hdr&&f.kain!==undefined)a=a.slice(1);
+ var ok=[],err=[];
+ a.forEach(function(r,i){
+  var ln=i+(hdr?2:1);
+  function g(k){return ix[k]>=0&&r[ix[k]]!=null?String(r[ix[k]]).trim():''}
+  var kode=g('kode'),kain=g('kain'),w=g('warna'),ut=g('u'),u='';
+  if(hlen===3&&ix.u<0&&w&&normU(w)){u=normU(w);w=''}
+  else if(ut){u=normU(ut);if(!u)return err.push('baris '+ln+': satuan "'+ut+'" tidak dikenal')}
+  if(!kain)return err.push('baris '+ln+': nama barang kosong');
+  ok.push({kode:kode,kain:kain,warna:w,u:u});
+ });
+ if(!ok.length)return say('Tidak ada baris valid. '+err.slice(0,3).join('; '),1);
+ var base=MB.rep?[]:mbList().slice(),byK={},out=[];
+ base.forEach(function(m){var k=mbKey(m);if(!(k in byK)){byK[k]=out.length;out.push(clone(m))}});
+ var addN=0,updN=0;
+ ok.forEach(function(m){
+  var k=mbKey(m),it={kode:m.kode,kain:matchKain(m.kain),warna:m.warna,u:m.u};
+  if(k in byK){out[byK[k]]=it;updN++}else{byK[k]=out.length;out.push(it);addN++}
+ });
+ var msg='Master barang: '+addN+' ditambah'+(updN?', '+updN+' diperbarui':'')+(MB.rep?' (data lama diganti)':'')+'.';
+ if(err.length)msg+=' '+err.length+' baris dilewati ('+err.slice(0,3).join('; ')+(err.length>3?', dst':'')+').';
+ mbSaveAll(out,msg,function(){MB.imp='';MB.rep=false});
+}
+function mbAddOne(){
+ if(!isAdmin())return deny('admin');
+ mbSync();nosync=true;
+ var a=MB.add;
+ if(!a.kain)return say('Nama barang wajib diisi.',1);
+ var it={kode:a.kode,kain:matchKain(a.kain),warna:a.warna,u:a.u||''},k=mbKey(it);
+ var out=mbList().map(clone),idx=-1;
+ out.forEach(function(m,i){if(mbKey(m)===k)idx=i});
+ if(idx>=0)out[idx]=it;else out.push(it);
+ mbSaveAll(out,(idx>=0?'Data Master barang diperbarui: ':'Ditambahkan ke Master barang: ')+lb(it)+'.',function(){MB.add={kode:'',kain:'',warna:'',u:''}});
+}
+function mbDel(k){
+ if(!isAdmin())return deny('admin');
+ var list=mbList(),idx=-1;
+ list.forEach(function(m,i){if(mbKey(m)===k)idx=i});
+ if(idx<0)return;
+ var label=lb(list[idx]),out=list.map(clone);
+ out.splice(idx,1);nosync=true;
+ mbSaveAll(out,label+' dihapus dari Master barang.');
+}
+function mbClear(){
+ if(!isAdmin())return deny('admin');
+ if(!confirm('Hapus seluruh data Master barang? Data stok dan transaksi yang sudah ada tidak berubah.'))return;
+ nosync=true;mbSaveAll([],'Seluruh data Master barang dihapus.');
+}
+function mbCard(){
+ var ms=mbList(),adm=isAdmin();
+ var h='<h2 class="sec">Master barang</h2><div id="mb_sec" class="card"><p class="hint">Daftar standar Kode Barang, Nama Barang, Warna, dan Satuan ('+ms.length+' item). Mengisi Kode atau Nama Barang di Inbound maupun Mapping otomatis melengkapi kolom lainnya, dan tersedia di semua divisi.</p>';
+ if(adm){
+  h+='<div class="card" style="background:var(--bg)"><b>Impor Master barang dari Excel / CSV</b><p class="hint">Kolom: Kode Barang, Nama Barang, Warna, Satuan (Yard/Meter/Kg). Unggah .xlsx/.xls/.csv atau tempel langsung dari Excel.</p><label>Tempel data dari Excel<textarea id="mb_imp" rows="3" style="width:100%;margin-top:3px;padding:8px;border:1px solid var(--bd);border-radius:7px;background:var(--sf);color:var(--tx);font:inherit">'+esc(MB.imp||'')+'</textarea></label><label class="chk" style="margin-top:6px"><input type="checkbox" id="mb_rep"'+(MB.rep?' checked':'')+'> Ganti seluruh data master lama dengan isi impor ini</label><button class="btn" onclick="mbImportPaste()">Impor dari teks</button> <button class="btn g" onclick="mbSample()">Isi contoh</button> <button class="btn g" onclick="mbTemplate()">Unduh template Excel</button>'+(ms.length?' <button class="btn g" onclick="mbExport()">Unduh data master</button>':'')+'<label style="margin-top:10px">Atau unggah file (.xlsx / .xls / .csv)<input id="mb_f" type="file" accept=".csv,.txt,.xlsx,.xls" onchange="mbImportFile(this)"></label></div>';
+  h+='<div class="card" style="background:var(--bg)"><b>Tambah / perbarui 1 barang</b><div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mb_c" value="'+esc(MB.add.kode)+'"></label><label>Nama Barang (wajib)<input id="mb_k" value="'+esc(MB.add.kain)+'"></label><label>Warna<input id="mb_w" value="'+esc(MB.add.warna)+'"></label><label>Satuan bawaan<select id="mb_u"><option value="">Sesuai input</option>'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MB.add.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn g" onclick="mbAddOne()">+ Tambah / Perbarui</button></div>';
+ }else{
+  h+='<p class="hint">Daftar ini dikelola oleh Admin dan otomatis aktif sebagai isi otomatis di form tiap divisi.'+(ms.length?' <button class="btn g" style="margin:0 0 0 6px;padding:4px 10px" onclick="mbExport()">Unduh data master</button>':'')+'</p>';
+ }
+ h+='<div class="grid" style="margin-top:8px"><label>Cari Master barang<input id="mb_q" oninput="mbFilter()" placeholder="Ketik kode, nama barang, atau warna" value="'+esc(MB.q)+'"></label></div>';
+ h+='<div id="mb_list">'+mbTblHtml()+'</div>';
+ if(adm&&ms.length)h+='<button class="btn s" onclick="mbClear()">Hapus semua master</button>';
+ return h+'</div>';
+}
+
 /* ===== Pendaftaran pengguna ===== */
 var REQ={},RG={roles:{},note:''};
 function pendingReq(){return isAdmin()&&SH?Object.keys(REQ).filter(function(k){return REQ[k].st==='pending'}).length:0}
@@ -2389,6 +2657,7 @@ async function initShared(){
   db.doc('config/racks').onSnapshot(function(sn){RKC=sn.exists?sn.data():null;scheduleRender()},er);
   db.doc('config/company').onSnapshot(function(sn){CO=sn.exists?sn.data():{};scheduleRender()},er);
   db.doc('config/security').onSnapshot(function(sn){SEC=sn.exists?sn.data():{};scheduleRender()},er);
+  db.doc('config/master').onSnapshot(function(sn){MBD=sn.exists&&Array.isArray(sn.data().items)?sn.data().items:[];syncMasterKain();scheduleRender()},er);
   db.doc('meta/seq').onSnapshot(function(sn){if(!sn.exists)return;var m=sn.data();S.on=m.on||1000;S.n=m.n||0;S.seq=clone(m.seq||{});S.seqInv=clone(m.seqInv||{});S.seqSJK=clone(m.seqSJK||{});S.seqOP=clone(m.seqOP||{});S.seqRT=clone(m.seqRT||{});scheduleRender()},er);
   setMode(RO?'Mode bersama: hanya-baca (Anda tidak punya izin menyimpan)':'Mode bersama aktif. Data tersinkron otomatis antar pengguna.',RO);
   setWho();render();
