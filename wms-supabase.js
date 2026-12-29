@@ -118,6 +118,36 @@
     authMsg = text ? { text: text, err: !!isErr } : null;
   }
 
+  function friendlyAuthErr(err, mode) {
+    var msg = (err && err.message) ? String(err.message) : String(err || 'Terjadi kesalahan');
+    var status = err && err.status;
+    if (status === 429 || /rate limit|too many requests|over_email_send_rate_limit/i.test(msg)) {
+      if (mode === 'forgot') {
+        return 'Batas pengiriman email reset password tercapai. Tunggu sekitar 1 jam atau hubungi Admin.';
+      }
+      return 'Batas pendaftaran email tercapai (rate limit). Tunggu sekitar 1 jam atau hubungi Admin untuk dibuatkan akun secara manual.';
+    }
+    if (/security purposes|once every/i.test(msg)) {
+      return 'Terlalu cepat mencoba ulang. Tunggu sekitar 60 detik lalu coba lagi.';
+    }
+    if (/email.*not.*authorized/i.test(msg)) {
+      return 'Email ini belum diizinkan oleh layanan email bawaan. Hubungi Admin untuk dibuatkan akun secara manual.';
+    }
+    if (/already registered|already exists/i.test(msg)) {
+      return 'Email ini sudah terdaftar. Silakan langsung masuk atau gunakan Lupa password.';
+    }
+    if (/invalid login credentials/i.test(msg)) {
+      return 'Email atau password salah. Periksa kembali lalu coba lagi.';
+    }
+    if (/email not confirmed/i.test(msg)) {
+      return 'Email belum dikonfirmasi. Periksa kotak masuk/spam Anda atau hubungi Admin.';
+    }
+    if (/password should be at least/i.test(msg)) {
+      return 'Password minimal 6 karakter.';
+    }
+    return msg;
+  }
+
   function renderAuthScreen() {
     var nav = document.getElementById('nav');
     var app = document.getElementById('app');
@@ -153,7 +183,7 @@
       body =
         '<h2>Daftar Akun Baru (Regist)</h2>' +
         '<div class="card">' +
-        '<p class="hint">Setelah mendaftar dan mengonfirmasi email, kirim permintaan peran divisi agar admin menyetujui akses Anda.</p>' +
+        '<p class="hint">Setelah mendaftar dan mengonfirmasi email, kirim permintaan peran divisi agar admin menyetujui akses Anda. Jika muncul batas email (rate limit), hubungi Admin untuk dibuatkan akun secara manual.</p>' +
         '<div class="grid">' +
         '<label>Nama lengkap<input id="au_nm" autocomplete="name" placeholder="Nama Anda"></label>' +
         '<label>Email<input id="au_em" type="email" autocomplete="email" placeholder="nama@contoh.com"></label>' +
@@ -199,7 +229,7 @@
         if (!em || !pw) { setAuthMsg('Isi email dan password.', true); return renderAuthScreen(); }
         btn.disabled = true;
         sb.auth.signInWithPassword({ email: em, password: pw }).then(function (res) {
-          if (res.error) { setAuthMsg(res.error.message, true); renderAuthScreen(); }
+          if (res.error) { setAuthMsg(friendlyAuthErr(res.error, 'login'), true); renderAuthScreen(); }
         });
       } else if (authMode === 'regist') {
         if (!nm || !em || pw.length < 6) {
@@ -216,7 +246,7 @@
           }
         }).then(function (res) {
           if (res.error) {
-            setAuthMsg(res.error.message, true);
+            setAuthMsg(friendlyAuthErr(res.error, 'regist'), true);
             renderAuthScreen();
           } else if (res.data && !res.data.session) {
             authMode = 'login';
@@ -230,7 +260,7 @@
         sb.auth.resetPasswordForEmail(em, {
           redirectTo: location.href.split('#')[0]
         }).then(function (res) {
-          if (res.error) setAuthMsg(res.error.message, true);
+          if (res.error) setAuthMsg(friendlyAuthErr(res.error, 'forgot'), true);
           else setAuthMsg('Tautan reset password dikirim ke email Anda.', false);
           renderAuthScreen();
         });
@@ -239,7 +269,7 @@
         btn.disabled = true;
         sb.auth.updateUser({ password: pw }).then(function (res) {
           if (res.error) {
-            setAuthMsg(res.error.message, true);
+            setAuthMsg(friendlyAuthErr(res.error, 'reset'), true);
             renderAuthScreen();
           } else {
             authMode = 'login';
