@@ -148,7 +148,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select public.wms_has_role(array['inbound']) and exists (
+  select public.wms_can_write() and exists (
     select 1
     from public.wms_store
     where collection = 'config'
@@ -165,7 +165,7 @@ security definer
 set search_path = ''
 as $$
   select case
-    when not public.wms_has_role(array['inbound']) then false
+    when not public.wms_can_write() then false
     else coalesce((
       select (data->>'hash') = public.wms_inbound_pin_hash(p_pin)
       from public.wms_store

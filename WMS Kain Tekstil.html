@@ -248,13 +248,13 @@ function tabs(){
  var flow=(!top&&gFlow)?gFlow.replace('nav-flow"','nav-flow" style="border-top:0;padding-top:0"'):gFlow;
  $('nav').innerHTML='<div class="nav-panel">'+top+flow+'</div>';
 }
-function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
+function go(t){if(!tabOK(t))return;UED.kind='';tab=t;note=null;render()}
 function render(){
- if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();rksSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync();mbSync()}nosync=false;
+ if(!nosync){syncDraft();chkSync();edSync();inEdSync();uedSync();mpSync();rksSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync();mbSync()}nosync=false;
  tabs();
  var h=note?'<div class="msg'+(note.e?' e':'')+'" role="status">'+esc(note.t)+'</div>':'';
  if(!tabOK(tab)){var ft=TABS.filter(function(t){return tabOK(t[0])})[0];if(ft)tab=ft[0]}
- h+=tabOK(tab)?({dash:vDash,in:vIn,rak:vRak,pick:vPick,chk:vChk,pay:vPay,load:vLoad,lbl:vLbl,ret:vRet,opn:vOpn,rpt:vRpt,users:vUsers})[tab]():vNoAccess();
+ h+=UED.kind&&UED.tab===tab?uedView():(tabOK(tab)?({dash:vDash,in:vIn,rak:vRak,pick:vPick,chk:vChk,pay:vPay,load:vLoad,lbl:vLbl,ret:vRet,opn:vOpn,rpt:vRpt,users:vUsers})[tab]():vNoAccess());
  $('app').innerHTML=tidy(h);document.documentElement.setAttribute('data-t',tab);save();if(SH)refreshProfiles();
  if(HSQ[tab])hsqFilter(tab);
  if((tab==='rak'||tab==='pick'||tab==='opn'||tab==='ret'||tab==='load')&&SC.f){var si=$('scan_in');if(si)si.focus()}
@@ -805,7 +805,7 @@ function rakSearchHtml(){
  return h;
 }
 function rakSearchCard(){
- return '<h2>Cari lokasi barang di rak</h2><div class="card"><label>Cari barang (nama / kode / rak)<input id="rks_q" oninput="rksFilter()" placeholder="Ketik nama atau kode barang untuk melihat ada di rak mana saja" value="'+esc(RKS.q)+'"></label><div id="rks_res">'+rakSearchHtml()+'</div></div>';
+ return '<h2>Cari lokasi barang di rak</h2><div class="card"><label>Cari barang (nama / kode / rak)<input id="rks_q" oninput="rksFilter()" placeholder="Ketik nama atau kode barang untuk melihat ada di rak mana saja" value="'+esc(RKS.q)+'"></label><div id="rks_res">'+rakSearchHtml()+'</div></div><div class="card"><b>Edit data roll (koreksi salah input)</b><p class="hint">Masukkan ID roll (contoh: R0001) untuk mengubah lokasi rak, qty, satuan, atau lot. Wajib menyertakan alasan perubahan dan kode keamanan Admin.</p><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="flex:1;min-width:160px">ID Roll<input id="ue_rk_id" placeholder="R0001"></label><button class="btn g" style="margin:0" onclick="uedOpen(\'rak\',v(\'ue_rk_id\').toUpperCase())">Edit roll</button></div></div>';
 }
 /* ===== Mapping (update barang di rak) ===== */
 var MP={rak:'',show:false,ket:'',ed:{},nw:{kode:'',kain:'',warna:'',lot:'',pcs:'1',qty:'',u:'Yard'}};
@@ -992,10 +992,163 @@ function putaway(){if(!hasRole('rak'))return deny('rak');
 var CHK={po:'',pl:'',open:'',edit:false},ED={m:{}};
 function ordOf(no){return S.orders.filter(function(x){return x.no===no})[0]}
 function chkSync(){if($('c_po')){CHK.po=v('c_po');CHK.pl=v('c_pl')}}
+/* ===== Sistem Edit Terpadu Semua Divisi (alasan + kode keamanan Admin + riwayat) ===== */
+var UED={kind:'',tab:'',id:'',f:{},ket:'',pin:''};
+function edTag(x){return x&&x.edits&&x.edits.length?' <span class="tag w">edit '+x.edits.length+'x</span>':''}
+async function checkAdminPin(pin){
+ var sc=secGet();
+ var hasPin=!!(sc&&(sc.hash||sc.configured));
+ if(!hasPin){say('Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengaturnya di bagian bawah tab Inbound.',1);return false}
+ if(!pin){say('Kode keamanan Admin wajib diisi.',1);return false}
+ if(SH&&window.WMS_BACKEND&&window.WMS_BACKEND.security){
+  var ok=false;
+  try{ok=await window.WMS_BACKEND.security.verifyPin(pin)}catch(e){say('Gagal memeriksa kode keamanan: '+((e&&e.code)||(e&&e.message)),1);return false}
+  if(!ok){say('Kode keamanan Admin salah. Perubahan ditolak.',1);return false}
+  return true;
+ }
+ if(await secHash(pin)!==sc.hash){say('Kode keamanan Admin salah. Perubahan ditolak.',1);return false}
+ return true;
+}
 function edSync(){
  if(!$('e_po'))return;
- ED.po=v('e_po');ED.pl=v('e_pl');ED.c=v('e_c');ED.ket=v('e_ket');
+ ED.po=v('e_po');ED.pl=v('e_pl');ED.c=v('e_c');ED.ket=v('e_ket');if($('e_pin'))ED.pin=v('e_pin');
  Object.keys(ED.m).forEach(function(id){if($('e_m'+id))ED.m[id]=v('e_m'+id)});
+}
+function uedTarget(kind,id){
+ if(kind==='rak')return rl(id);
+ if(kind==='pick'||kind==='pay'||kind==='load')return ordOf(id);
+ if(kind==='ret')return S.retur.filter(function(x){return x.id===id})[0];
+ if(kind==='opn')return S.opname.filter(function(x){return x.id===id})[0];
+ return null;
+}
+function uedRole(kind){return {rak:'rak',pick:'picker',pay:'invoice',load:'muat',ret:'retur',opn:'opname'}[kind]||'admin'}
+function uedTitle(kind){return {rak:'Roll (Masuk Rak)',pick:'Order (Picker)',pay:'Invoice',load:'Pengiriman (Muat)',ret:'Retur',opn:'Catatan Stock Opname'}[kind]||'Data'}
+function uedOpen(kind,id){
+ var r=uedRole(kind);if(!hasRole(r))return deny(r);
+ id=String(id||'').trim();
+ if(!id)return say('Isi ID data yang akan diedit.',1);
+ var obj=uedTarget(kind,id);
+ if(!obj)return say(uedTitle(kind)+' '+id+' tidak ditemukan.',1);
+ var f={};
+ if(kind==='rak'){f={rak:obj.rak||'',lot:obj.lot||'',m:String(obj.m!=null?obj.m:''),u:U(obj)}}
+ else if(kind==='pick'){f={po:obj.po||'',pl:obj.pl||'',cust:obj.cust||'',alamat:obj.alamat||''}}
+ else if(kind==='pay'){f={harga:String(obj.harga!=null?obj.harga:0),bu:BU(obj),ppn:String(obj.ppn!=null?obj.ppn:(+coGet().ppn||0)),pay:obj.pay||''}}
+ else if(kind==='load'){f={sopir:obj.sopir||'',plat:obj.plat||'',jam:obj.jam||'',muatW:obj.muatW||''}}
+ else if(kind==='ret'){f={party:obj.party||'',reason:obj.reason||'',note:obj.note||''}}
+ else if(kind==='opn'){f={note:obj.note||''}}
+ UED={kind:kind,tab:tab,id:id,f:f,ket:'',pin:''};nosync=true;note=null;render();
+}
+function uedCancel(){UED={kind:'',tab:'',id:'',f:{},ket:'',pin:''};nosync=true;note=null;render()}
+function uedSync(){
+ if(!UED.kind||!$('ue_ket'))return;
+ UED.ket=v('ue_ket');if($('ue_pin'))UED.pin=v('ue_pin');
+ Object.keys(UED.f).forEach(function(k){var e=$('ue_f_'+k);if(e)UED.f[k]=v('ue_f_'+k)});
+}
+function uedField(k,label,val,type,extra){
+ return '<label>'+label+'<input id="ue_f_'+k+'" type="'+(type||'text')+'" value="'+esc(val)+'"'+(extra||'')+'></label>';
+}
+function uedView(){
+ var k=UED.kind,obj=uedTarget(k,UED.id);
+ if(!obj){UED.kind='';return '<div class="empty">Data tidak ditemukan.</div>'}
+ var f=UED.f,sc=secGet(),fields='';
+ if(k==='rak'){
+  var lk=(obj.st!=='receiving'&&obj.st!=='instock');
+  fields=uedField('rak','Lokasi Rak',f.rak,'text',' list="rk" placeholder="A-01-1"')+uedField('lot','Lot',f.lot)+
+   (lk?'<label>Qty (terkunci: status '+esc(obj.st)+')<input value="'+esc(f.m+' '+f.u)+'" disabled></label>':
+    uedField('m','Qty',f.m,'number',' min="0" step="any"')+'<label>Satuan<select id="ue_f_u">'+['Meter','Yard','Kg'].map(function(u){return '<option'+(u===f.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label>');
+ }else if(k==='pick'){
+  fields=uedField('po','No. PO',f.po)+uedField('pl','No. Packing List',f.pl)+uedField('cust','Pelanggan',f.cust)+uedField('alamat','Alamat (opsional)',f.alamat);
+ }else if(k==='pay'){
+  var cvb=(U(obj)!=='Kg');
+  fields=uedField('harga','Harga per satuan tagihan (Rp)',f.harga,'number',' min="0" step="any"')+
+   (cvb?'<label>Satuan tagihan<select id="ue_f_bu"><option'+(f.bu==='Meter'?' selected':'')+'>Meter</option><option'+(f.bu==='Yard'?' selected':'')+'>Yard</option></select></label>':'<label>Satuan tagihan<input value="Kg" disabled></label>')+
+   uedField('ppn','PPN (%)',f.ppn,'number',' min="0" max="100" step="any"')+
+   uedField('pay','Info pembayaran',f.pay,'text',' placeholder="COD / Payment: No. bukti"');
+ }else if(k==='load'){
+  fields=uedField('sopir','Nama pengirim',f.sopir)+uedField('plat','No. plat kendaraan',f.plat)+uedField('jam','Jam keberangkatan',f.jam,'time')+uedField('muatW','Tanggal muat',f.muatW);
+ }else if(k==='ret'){
+  fields=uedField('party','Pelanggan / Supplier',f.party)+uedField('reason','Alasan retur',f.reason)+uedField('note','Catatan',f.note);
+ }else if(k==='opn'){
+  fields=uedField('note','Catatan opname',f.note);
+ }
+ var h='<h2>Edit '+esc(uedTitle(k))+': '+esc(UED.id)+'</h2>';
+ h+='<p class="hint">Setiap penyimpanan wajib menyertakan <b>alasan perubahan</b> dan <b>kode keamanan dari Admin</b>. Semua perubahan tercatat permanen di riwayat.</p>';
+ if(!(sc&&(sc.hash||sc.configured)))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengaturnya di bagian bawah tab Inbound.</div>';
+ h+='<div class="card"><div class="grid">'+fields+'</div>';
+ h+='<div class="grid" style="margin-top:10px"><label>Alasan perubahan (wajib)<input id="ue_ket" value="'+esc(UED.ket)+'" placeholder="Contoh: koreksi salah ketik"></label><label>Kode keamanan Admin (wajib)<input id="ue_pin" type="password" autocomplete="off" value="'+esc(UED.pin)+'" placeholder="Minta kode keamanan ke Admin"></label></div>';
+ h+='<button class="btn" onclick="uedSave()">Simpan perubahan</button> <button class="btn g" onclick="uedCancel()">Batal edit</button></div>';
+ if(obj.edits&&obj.edits.length)h+='<h2>Riwayat perubahan</h2><div class="card tw"><table><tr><th>Waktu</th><th>Perubahan</th><th>Alasan</th><th>Oleh</th></tr>'+obj.edits.map(function(x){return '<tr><td>'+esc(x.w)+'</td><td>'+esc(x.ch)+'</td><td>'+esc(x.ket)+'</td><td>'+esc(nm(x.by))+'</td></tr>'}).join('')+'</table></div>';
+ return h;
+}
+async function uedSave(){
+ var k=UED.kind,id=UED.id,role=uedRole(k);if(!hasRole(role))return deny(role);
+ uedSync();nosync=true;
+ var obj=uedTarget(k,id);if(!obj)return say('Data tidak ditemukan.',1);
+ if(!UED.ket)return say('Alasan perubahan wajib diisi.',1);
+ var f=UED.f,ch=[];
+ if(k==='rak'){
+  var rk=String(f.rak||'').trim().toUpperCase();
+  if(rk&&rackErr(rk))return say(rackErr(rk),1);
+  if(rk!==(obj.rak||''))ch.push('Rak '+(obj.rak||'-')+'->'+(rk||'-'));
+  if((f.lot||'')!==(obj.lot||''))ch.push('Lot '+(obj.lot||'-')+'->'+(f.lot||'-'));
+  var lk=(obj.st!=='receiving'&&obj.st!=='instock');
+  if(!lk){
+   var nmv=+f.m;if(!(nmv>0))return say('Qty harus lebih dari 0.',1);
+   if(nmv!==obj.m)ch.push('Qty '+obj.m+'->'+nmv);
+   if(f.u!==U(obj))ch.push('Satuan '+U(obj)+'->'+f.u);
+  }
+ }else if(k==='pick'){
+  if(!f.po||!f.pl||!f.cust)return say('No. PO, No. Packing List, dan pelanggan tidak boleh kosong.',1);
+  if(S.orders.some(function(x){return x.no!==id&&x.st!=='Batal'&&(x.pl||'').toLowerCase()===f.pl.toLowerCase()}))return say('No. Packing List '+f.pl+' sudah dipakai order lain.',1);
+  if(f.po!==(obj.po||''))ch.push('PO '+(obj.po||'-')+'->'+f.po);
+  if(f.pl!==(obj.pl||''))ch.push('Packing List '+(obj.pl||'-')+'->'+f.pl);
+  if(f.cust!==(obj.cust||''))ch.push('Pelanggan '+(obj.cust||'-')+'->'+f.cust);
+  if((f.alamat||'')!==(obj.alamat||''))ch.push('Alamat diubah');
+ }else if(k==='pay'){
+  var hg=+f.harga,pc=+f.ppn;
+  if(!(hg>=0))return say('Harga tidak valid.',1);
+  if(!(pc>=0&&pc<=100))return say('PPN harus antara 0 sampai 100.',1);
+  if(hg!==(obj.harga||0))ch.push('Harga '+rp(obj.harga||0)+'->'+rp(hg));
+  if(U(obj)!=='Kg'&&f.bu!==BU(obj))ch.push('Satuan tagihan '+BU(obj)+'->'+f.bu);
+  var op=obj.ppn!=null?obj.ppn:(+coGet().ppn||0);
+  if(pc!==op)ch.push('PPN '+op+'%->'+pc+'%');
+  if((f.pay||'')!==(obj.pay||''))ch.push('Pembayaran '+(obj.pay||'-')+'->'+(f.pay||'-'));
+ }else if(k==='load'){
+  if(!f.sopir||!f.plat||!f.jam)return say('Nama pengirim, no. plat, dan jam keberangkatan wajib diisi.',1);
+  var pl=f.plat.toUpperCase();
+  if(f.sopir!==(obj.sopir||''))ch.push('Pengirim '+(obj.sopir||'-')+'->'+f.sopir);
+  if(pl!==(obj.plat||''))ch.push('Plat '+(obj.plat||'-')+'->'+pl);
+  if(f.jam!==(obj.jam||''))ch.push('Jam '+(obj.jam||'-')+'->'+f.jam);
+  if((f.muatW||'')!==(obj.muatW||''))ch.push('Tgl muat '+(obj.muatW||'-')+'->'+f.muatW);
+ }else if(k==='ret'){
+  if(!f.reason)return say('Alasan retur tidak boleh kosong.',1);
+  if((f.party||'')!==(obj.party||''))ch.push('Pihak '+(obj.party||'-')+'->'+(f.party||'-'));
+  if((f.reason||'')!==(obj.reason||''))ch.push('Alasan '+(obj.reason||'-')+'->'+f.reason);
+  if((f.note||'')!==(obj.note||''))ch.push('Catatan diubah');
+ }else if(k==='opn'){
+  if((f.note||'')!==(obj.note||''))ch.push('Catatan '+(obj.note||'-')+'->'+(f.note||'-'));
+ }
+ if(!ch.length)return say('Tidak ada perubahan data.',1);
+ var pinOk=await checkAdminPin(UED.pin);if(!pinOk)return;
+ if(k==='rak'){
+  obj.rak=String(f.rak||'').trim().toUpperCase();obj.lot=f.lot||'';
+  if(obj.st==='receiving'||obj.st==='instock'){obj.m=+f.m;obj.u=f.u;if(obj.rak&&obj.st==='receiving')obj.st='instock'}
+ }else if(k==='pick'){
+  obj.po=f.po;obj.pl=f.pl;obj.cust=f.cust;obj.alamat=f.alamat||'';
+ }else if(k==='pay'){
+  obj.harga=+f.harga;obj.ppn=+f.ppn;obj.pay=f.pay||'';
+  if(U(obj)!=='Kg')obj.bu=f.bu;
+ }else if(k==='load'){
+  obj.sopir=f.sopir;obj.plat=f.plat.toUpperCase();obj.jam=f.jam;obj.muatW=f.muatW||'';
+ }else if(k==='ret'){
+  obj.party=f.party||'';obj.reason=f.reason||'';obj.note=f.note||'';
+ }else if(k==='opn'){
+  obj.note=f.note||'';
+ }
+ obj.edits=obj.edits||[];
+ obj.edits.unshift({by:UID,w:new Date().toLocaleString('id-ID'),ch:ch.join('; '),ket:UED.ket});
+ UED={kind:'',tab:'',id:'',f:{},ket:'',pin:''};nosync=true;
+ say('Perubahan '+uedTitle(k)+' '+id+' berhasil disimpan dan dicatat.');
 }
 function chkFind(){
  chkSync();nosync=true;
@@ -1008,7 +1161,7 @@ function chkFind(){
 }
 function chkOpen(no){var o=ordOf(no);CHK.po=o.po||'';CHK.pl=o.pl||'';CHK.open=no;CHK.edit=false;nosync=true;say('Data picker order '+no+' dimuat otomatis.')}
 function chkEdit(no){if(!hasRole('checker'))return deny('checker');
- var o=ordOf(no);ED={po:o.po||'',pl:o.pl||'',c:o.cust,ket:'',m:{}};
+ var o=ordOf(no);ED={po:o.po||'',pl:o.pl||'',c:o.cust,ket:'',pin:'',m:{}};
  o.rolls.forEach(function(id){ED.m[id]=rl(id).m});
  CHK.edit=true;note=null;nosync=true;render();
 }
@@ -1022,7 +1175,7 @@ function chkRemove(no,id){if(!hasRole('checker'))return deny('checker');
  o.edits=o.edits||[];o.edits.unshift({by:UID,w:new Date().toLocaleString('id-ID'),ch:'Roll '+id+' dikeluarkan dari order, kembali ke rak '+r.rak,ket:'Dikeluarkan oleh checker'});
  say('Roll '+id+' dikeluarkan dari order dan dikembalikan ke rak '+r.rak+'.');
 }
-function chkSave(no){if(!hasRole('checker'))return deny('checker');
+async function chkSave(no){if(!hasRole('checker'))return deny('checker');
  edSync();nosync=true;
  var o=ordOf(no),ch=[];
  if(!ED.po||!ED.pl||!ED.c)return say('No. PO, No. Packing List, dan pelanggan tidak boleh kosong.',1);
@@ -1035,6 +1188,7 @@ function chkSave(no){if(!hasRole('checker'))return deny('checker');
  o.rolls.forEach(function(id){var r=rl(id),nv=+ED.m[id];if(nv!==r.m)ch.push('Roll '+id+': '+r.m+' menjadi '+nv+' '+U(r))});
  if(!ch.length)return say('Tidak ada perubahan data.',1);
  if(!ED.ket)return say('Isi alasan perubahan.',1);
+ var pinOk=await checkAdminPin(ED.pin);if(!pinOk)return;
  o.rolls.forEach(function(id){rl(id).m=+ED.m[id]});
  o.po=ED.po;o.pl=ED.pl;o.cust=ED.c;
  o.edits=o.edits||[];o.edits.unshift({by:UID,w:new Date().toLocaleString('id-ID'),ch:ch.join('; '),ket:ED.ket});
@@ -1053,7 +1207,7 @@ function chkCard(o){
  h+='<div class="tw"><table><tr><th>Roll</th><th>Rak</th><th>Lot</th><th>Jumlah</th><th>'+(ed?'Aksi':'Diambil pada')+'</th></tr>'+ids.map(function(id){
   var r=rl(id);
   return '<tr><td>'+id+'</td><td>'+esc(r.rak)+'</td><td>'+esc(r.lot||'-')+'</td><td>'+(ed?'<input id="e_m'+id+'" type="number" min="0" step="any" value="'+esc(String(ED.m[id]!=null?ED.m[id]:r.m))+'" aria-label="Jumlah roll '+id+'">':r.m+' '+U(r))+'</td><td>'+(ed?'<button class="btn s" style="margin:0" onclick="chkRemove(\''+o.no+'\',\''+id+'\')">Keluarkan</button>':esc(r.pk||'-'))+'</td></tr>'}).join('')+'</table></div>';
- if(ed)h+='<label style="margin-top:8px">Alasan perubahan (wajib)<input id="e_ket" value="'+esc(ED.ket||'')+'"></label><button class="btn" onclick="chkSave(\''+o.no+'\')">Simpan perubahan</button> <button class="btn g" onclick="chkEditCancel()">Batal edit</button>';
+ if(ed)h+='<div class="grid" style="margin-top:8px"><label>Alasan perubahan (wajib)<input id="e_ket" value="'+esc(ED.ket||'')+'"></label><label>Kode keamanan Admin (wajib)<input id="e_pin" type="password" autocomplete="off" value="'+esc(ED.pin||'')+'" placeholder="Minta kode keamanan ke Admin"></label></div><button class="btn" onclick="chkSave(\''+o.no+'\')">Simpan perubahan</button> <button class="btn g" onclick="chkEditCancel()">Batal edit</button>';
  else if(can)h+='<button class="btn" onclick="cek(\''+o.no+'\')">Lolos cek, kirim ke persetujuan bayar</button> <button class="btn g" onclick="chkEdit(\''+o.no+'\')">Edit data</button>';
  if(o.edits&&o.edits.length)h+='<h2>Riwayat perubahan</h2><div class="tw"><table><tr><th>Waktu</th><th>Perubahan</th><th>Alasan</th><th>Oleh</th></tr>'+o.edits.map(function(x){return '<tr><td>'+esc(x.w)+'</td><td>'+esc(x.ch)+'</td><td>'+esc(x.ket)+'</td><td>'+esc(nm(x.by))+'</td></tr>'}).join('')+'</table></div>';
  return h+'</div>';
@@ -1145,7 +1299,7 @@ function pickCard(o){
  h+='<p class="hint">Picker wajib menentukan rak asal setiap pengambilan. Stok rak yang dipilih otomatis berkurang.</p><b>Saran rak (FIFO)</b><div class="tw"><table><tr><th>Rak</th><th>PCS perlu diambil</th><th>Jumlah</th><th>PCS diambil sekarang</th><th></th></tr>'+ks.map(function(k,i){var id='pn_'+o.no+'_'+i;return '<tr><td>'+esc(k)+'</td><td>'+g[k].n+'</td><td>'+fmt(g[k].q)+' '+U(o)+'</td><td><input id="'+id+'" type="number" min="1" max="'+g[k].n+'" value="'+g[k].n+'" style="width:90px" aria-label="PCS dari rak '+esc(k)+'"></td><td><button class="btn" style="margin:0" onclick="pickFrom(\''+o.no+'\',\''+k+'\',v(\''+id+'\'))">Ambil dari rak ini</button></td></tr>'}).join('')+'</table></div>';
  h+='<p class="hint" style="margin-top:12px">Ambil dari rak lain (stok di rak saran tidak ada atau tidak cukup)</p><div class="grid"><label>Rak asal (wajib)<input id="px_r_'+o.no+'" list="rkp" placeholder="A-01-1"></label><label>PCS<input id="px_n_'+o.no+'" type="number" min="1"></label></div><button class="btn g" onclick="pickFrom(\''+o.no+'\',v(\'px_r_'+o.no+'\'),v(\'px_n_'+o.no+'\'))">Ambil dari rak ini</button> ';
  if(dn.length)h+='<h2>Sudah diambil</h2><div class="tw"><table><tr><th>Roll</th><th>Rak asal</th><th>Jumlah</th><th>Waktu</th></tr>'+dn.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(r.rak)+'</td><td>'+r.m+' '+U(r)+'</td><td>'+esc(r.pk||'-')+'</td></tr>'}).join('')+'</table></div>';
- return h+'<button class="btn s" onclick="batal(\''+o.no+'\')">Batalkan order</button></div>';
+ return h+'<button class="btn g" onclick="uedOpen(\'pick\',\''+escJs(o.no)+'\')">Edit data order</button> <button class="btn s" onclick="batal(\''+o.no+'\')">Batalkan order</button></div>';
 }
 function pickLog(){
  var l=S.log||[];
@@ -1206,9 +1360,9 @@ function vPay(){
   return '<div class="card"><div class="row"><div><b>'+o.no+'</b> - '+esc(o.cust)+'</div><span class="tag w">Menunggu invoice</span></div><div class="tw"><table style="min-width:780px"><tr><th>No. PO</th><th>No. Packing List</th><th>Nama Barang</th><th>PCS (roll)</th><th>Qty fisik (stok)</th><th>Satuan tagihan</th><th>Qty tagihan</th><th>Harga per satuan tagihan (Rp)</th><th>Jumlah</th></tr><tr><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(q)+' '+U(o)+'</td><td>'+(cvb?'<select id="bu_'+o.no+'" aria-label="Satuan tagihan '+o.no+'" onchange="hitung(\''+o.no+'\')"><option'+(bu==='Meter'?' selected':'')+'>Meter</option><option'+(bu==='Yard'?' selected':'')+'>Yard</option></select>':'Kg')+'</td><td id="bq_'+o.no+'">'+fmt(bq)+' '+bu+'</td><td><input id="h_'+o.no+'" type="number" min="0" step="any" value="'+esc(ACT['h_'+o.no]!=null?ACT['h_'+o.no]:(o.harga||''))+'" oninput="hitung(\''+o.no+'\')" aria-label="Harga per satuan '+o.no+'"></td><td id="t_'+o.no+'">'+rp(hv*bq)+'</td></tr></table></div><button class="btn" onclick="terbit(\''+o.no+'\')">Terbitkan invoice</button> <button class="btn g" onclick="balik(\''+o.no+'\')">Kembalikan ke checker</button></div>'}).join(''):'<div class="empty">Belum ada order yang selesai dicek.</div>';
  var w=S.orders.filter(function(o){return o.st==='Menunggu Pembayaran'});
  h+='<h2>Invoice menunggu pembayaran / COD</h2>';
- h+=w.length?w.map(function(o){var yt=ACT['y_t'+o.no]||'Payment',yr=ACT['y_r'+o.no]||'';return '<div class="card"><div class="row"><div><b>'+esc(o.inv)+'</b> | '+o.no+' - '+esc(o.cust)+'<br>'+pp(o)+'<br>'+esc(lb(o))+', '+o.rolls.length+' PCS, '+fmt(bqty(o))+' '+BU(o)+'</div><div class="big">'+rp(invTotal(o))+'</div></div><div class="grid"><label>Status pembayaran<select id="y_t'+o.no+'"><option'+(yt==='Payment'?' selected':'')+'>Payment</option><option'+(yt==='COD'?' selected':'')+'>COD</option></select></label><label>No. bukti bayar (wajib untuk Payment)<input id="y_r'+o.no+'" value="'+esc(yr)+'"></label></div><button class="btn" onclick="konfirmBayar(\''+o.no+'\')">Konfirmasi, kirim ke Muat</button> <button class="btn g" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button></div>'}).join(''):'<div class="empty">Tidak ada invoice yang menunggu pembayaran.</div>';
+ h+=w.length?w.map(function(o){var yt=ACT['y_t'+o.no]||'Payment',yr=ACT['y_r'+o.no]||'';return '<div class="card"><div class="row"><div><b>'+esc(o.inv)+'</b> | '+o.no+' - '+esc(o.cust)+'<br>'+pp(o)+'<br>'+esc(lb(o))+', '+o.rolls.length+' PCS, '+fmt(bqty(o))+' '+BU(o)+'</div><div class="big">'+rp(invTotal(o))+'</div></div><div class="grid"><label>Status pembayaran<select id="y_t'+o.no+'"><option'+(yt==='Payment'?' selected':'')+'>Payment</option><option'+(yt==='COD'?' selected':'')+'>COD</option></select></label><label>No. bukti bayar (wajib untuk Payment)<input id="y_r'+o.no+'" value="'+esc(yr)+'"></label></div><button class="btn" onclick="konfirmBayar(\''+o.no+'\')">Konfirmasi, kirim ke Muat</button> <button class="btn g" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button> <button class="btn g" onclick="uedOpen(\'pay\',\''+escJs(o.no)+'\')">Edit</button></div>'}).join(''):'<div class="empty">Tidak ada invoice yang menunggu pembayaran.</div>';
  var d=S.orders.filter(function(o){return o.inv});
- if(d.length)h+='<h2 class="sec">Riwayat invoice</h2><div class="card">'+hsqBox('pay','Cari riwayat (No. Invoice, PO, Packing List, pelanggan, barang...)')+'<div class="tw"><table id="hst_pay" style="min-width:900px"><tr><th>No. Invoice</th><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Nama Barang</th><th>PCS</th><th>Qty</th><th>Harga</th><th>Total</th><th>Pembayaran</th><th>Diterbitkan oleh</th><th></th></tr>'+d.slice().reverse().map(function(o){return '<tr><td>'+esc(o.inv)+'</td><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(o.cust)+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(bqty(o))+' '+BU(o)+'</td><td>'+rp(o.harga)+'</td><td>'+rp(invTotal(o))+'</td><td>'+(o.st==='Menunggu Pembayaran'?'Belum bayar':esc(o.pay||'-'))+'</td><td>'+esc(nm(o.invBy))+'</td><td><button class="btn g" style="margin:0" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button></td></tr>'}).join('')+'</table></div><div id="hse_pay" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
+ if(d.length)h+='<h2 class="sec">Riwayat invoice</h2><div class="card">'+hsqBox('pay','Cari riwayat (No. Invoice, PO, Packing List, pelanggan, barang...)')+'<div class="tw"><table id="hst_pay" style="min-width:900px"><tr><th>No. Invoice</th><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Nama Barang</th><th>PCS</th><th>Qty</th><th>Harga</th><th>Total</th><th>Pembayaran</th><th>Diterbitkan oleh</th><th></th></tr>'+d.slice().reverse().map(function(o){return '<tr><td>'+esc(o.inv)+edTag(o)+'</td><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(o.cust)+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(bqty(o))+' '+BU(o)+'</td><td>'+rp(o.harga)+'</td><td>'+rp(invTotal(o))+'</td><td>'+(o.st==='Menunggu Pembayaran'?'Belum bayar':esc(o.pay||'-'))+'</td><td>'+esc(nm(o.invBy))+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="ivOpen(\''+o.no+'\')">Cetak invoice</button><button class="btn g" style="margin:0" onclick="uedOpen(\'pay\',\''+escJs(o.no)+'\')">Edit</button></td></tr>'}).join('')+'</table></div><div id="hse_pay" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
  h+=coForm();
  return h;
 }
@@ -1357,7 +1511,7 @@ function vLoad(){
   h+='<div class="card"><b>Data pengiriman</b><div class="grid"><label>Nama pengirim<input id="m_s" value="'+esc(MV.sender)+'"></label><label>No. plat kendaraan<input id="m_p" value="'+esc(MV.plat)+'"></label><label>Jam keberangkatan<input id="m_j" type="time" value="'+esc(MV.jam)+'"></label></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="m_ovr"'+(MV.ovr?' checked':'')+'> Muat tanpa verifikasi scan lengkap (wajib isi alasan)</label><label>Alasan (hanya bila muat tanpa scan lengkap)<input id="m_ovw" value="'+esc(MV.ovrWhy)+'"></label><button class="btn" onclick="muat()">Konfirmasi muat dan terbitkan SJ keluar</button></div>';
  }
  var d=S.orders.filter(function(o){return o.st==='Dimuat'});
- if(d.length)h+='<h2 class="sec">Riwayat muat</h2><div class="card">'+hsqBox('load','Cari riwayat (SJ keluar, pengirim, plat, invoice, PO, pelanggan, barang...)')+'<div class="tw"><table id="hst_load" style="min-width:1000px"><tr><th>SJ Keluar</th><th>Berangkat</th><th>Pengirim</th><th>No. Plat</th><th>No. Invoice</th><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Nama Barang</th><th>PCS</th><th>Qty</th><th>Dimuat oleh</th><th>Verifikasi scan</th><th></th></tr>'+d.slice().reverse().map(function(o){return '<tr><td>'+esc(o.sjk||'-')+retTag(o)+'</td><td>'+esc((o.muatW||'')+' '+(o.jam||''))+'</td><td>'+esc(o.sopir||'-')+'</td><td>'+esc(o.plat||'-')+'</td><td>'+esc(o.inv||'-')+'</td><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(o.cust)+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(tot(o))+' '+U(o)+'</td><td>'+esc(nm(o.muatBy))+'</td><td>'+vfTag(o)+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="dvOpen(\'sj\',\''+o.sjk+'\')">SJ keluar</button><button class="btn g" style="margin:0" onclick="dvOpen(\'pl\',\''+o.no+'\')">Packing List</button></td></tr>'}).join('')+'</table></div><div id="hse_load" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
+ if(d.length)h+='<h2 class="sec">Riwayat muat</h2><div class="card">'+hsqBox('load','Cari riwayat (SJ keluar, pengirim, plat, invoice, PO, pelanggan, barang...)')+'<div class="tw"><table id="hst_load" style="min-width:1000px"><tr><th>SJ Keluar</th><th>Berangkat</th><th>Pengirim</th><th>No. Plat</th><th>No. Invoice</th><th>No. PO</th><th>Packing List</th><th>Pelanggan</th><th>Nama Barang</th><th>PCS</th><th>Qty</th><th>Dimuat oleh</th><th>Verifikasi scan</th><th></th></tr>'+d.slice().reverse().map(function(o){return '<tr><td>'+esc(o.sjk||'-')+retTag(o)+edTag(o)+'</td><td>'+esc((o.muatW||'')+' '+(o.jam||''))+'</td><td>'+esc(o.sopir||'-')+'</td><td>'+esc(o.plat||'-')+'</td><td>'+esc(o.inv||'-')+'</td><td>'+esc(o.po||'-')+'</td><td>'+esc(o.pl||'-')+'</td><td>'+esc(o.cust)+'</td><td>'+esc(lb(o))+'</td><td>'+o.rolls.length+'</td><td>'+fmt(tot(o))+' '+U(o)+'</td><td>'+esc(nm(o.muatBy))+'</td><td>'+vfTag(o)+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="dvOpen(\'sj\',\''+o.sjk+'\')">SJ keluar</button><button class="btn g" style="margin:0 4px 0 0" onclick="dvOpen(\'pl\',\''+o.no+'\')">Packing List</button><button class="btn g" style="margin:0" onclick="uedOpen(\'load\',\''+escJs(o.no)+'\')">Edit</button></td></tr>'}).join('')+'</table></div><div id="hse_load" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
  return h;
 }
 async function muat(){if(!hasRole('muat'))return deny('muat');
@@ -1631,7 +1785,7 @@ function vOpn(){
   h+='<div class="card"><button class="btn" onclick="opnRep(\''+ss.id+'\')">Lihat selisih dan tutup opname</button> <button class="btn s" onclick="opnBatal()">Batalkan sesi</button></div>';
  }
  var hs=S.opname.filter(function(x){return x.st!=='open'}).sort(function(a,b){return b.ts-a.ts});
- if(hs.length)h+='<h2 class="sec">Riwayat opname</h2><div class="card tw"><table><tr><th>No. Opname</th><th>Mulai</th><th>Cakupan</th><th>Status</th><th>Hilang</th><th>Salah rak</th><th></th></tr>'+hs.map(function(x){var sm=x.sum||{missing:[],moved:[]};return '<tr><td>'+esc(x.id)+'</td><td>'+esc(x.w)+'</td><td>'+(x.rak&&x.rak.length?esc(x.rak.join(', ')):'Semua rak')+'</td><td>'+esc(x.st==='closed'?(x.adj?'Disesuaikan':'Tanpa penyesuaian'):'Dibatalkan')+'</td><td>'+sm.missing.length+'</td><td>'+sm.moved.length+'</td><td><button class="btn g" style="margin:0" onclick="opnRep(\''+x.id+'\')">Laporan</button></td></tr>'}).join('')+'</table></div>';
+ if(hs.length)h+='<h2 class="sec">Riwayat opname</h2><div class="card tw"><table><tr><th>No. Opname</th><th>Mulai</th><th>Cakupan</th><th>Status</th><th>Hilang</th><th>Salah rak</th><th></th></tr>'+hs.map(function(x){var sm=x.sum||{missing:[],moved:[]};return '<tr><td>'+esc(x.id)+edTag(x)+'</td><td>'+esc(x.w)+'</td><td>'+(x.rak&&x.rak.length?esc(x.rak.join(', ')):'Semua rak')+'</td><td>'+esc(x.st==='closed'?(x.adj?'Disesuaikan':'Tanpa penyesuaian'):'Dibatalkan')+'</td><td>'+sm.missing.length+'</td><td>'+sm.moved.length+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="opnRep(\''+x.id+'\')">Laporan</button><button class="btn g" style="margin:0" onclick="uedOpen(\'opn\',\''+escJs(x.id)+'\')">Edit</button></td></tr>'}).join('')+'</table></div>';
  return h;
 }
 
@@ -1861,7 +2015,7 @@ function vRet(){
  var qr=S.rolls.filter(function(r){return r.st==='rusak'});
  if(qr.length)h+='<h2>Roll karantina (rusak)</h2><div class="card tw"><table><tr><th>Roll</th><th>Barang</th><th>Lot</th><th>Qty</th><th>Asal retur</th><th></th></tr>'+qr.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(lb(r))+'</td><td>'+esc(r.lot||'-')+'</td><td>'+r.m+' '+U(r)+'</td><td>'+esc(r.retur||'-')+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="qBack(\''+r.id+'\')">Kembali ke stok</button><button class="btn s" style="margin:0" onclick="qDrop(\''+r.id+'\')">Buang</button></td></tr>'}).join('')+'</table></div>';
  var hs=S.retur.slice().sort(function(a,b){return b.ts-a.ts});
- if(hs.length)h+='<h2 class="sec">Riwayat retur</h2><div class="card">'+hsqBox('ret','Cari riwayat (No. Retur, SJ Out, PO, pelanggan / supplier...)')+'<div class="tw"><table id="hst_ret" style="min-width:860px"><tr><th>No. Retur</th><th>Tanggal</th><th>Jenis</th><th>No. SJ Out</th><th>Pelanggan / Supplier</th><th>PO</th><th>Roll</th><th>Nilai</th><th>Oleh</th><th>Lampiran</th><th></th></tr>'+hs.map(function(d){return '<tr><td>'+esc(d.id)+'</td><td>'+esc((d.w||'').split(',')[0])+'</td><td>'+(d.type==='cust'?'Pelanggan':'Supplier')+'</td><td>'+esc(d.sjk||'-')+'</td><td>'+esc(d.party||'-')+'</td><td>'+esc(d.po||'-')+'</td><td>'+d.lines.length+'</td><td>'+(d.type==='cust'?rp(d.total):'-')+'</td><td>'+esc(nm(d.by))+'</td><td>'+lampBtn(d)+'</td><td><button class="btn g" style="margin:0" onclick="retDoc(\''+d.id+'\')">Nota</button></td></tr>'}).join('')+'</table></div><div id="hse_ret" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
+ if(hs.length)h+='<h2 class="sec">Riwayat retur</h2><div class="card">'+hsqBox('ret','Cari riwayat (No. Retur, SJ Out, PO, pelanggan / supplier...)')+'<div class="tw"><table id="hst_ret" style="min-width:860px"><tr><th>No. Retur</th><th>Tanggal</th><th>Jenis</th><th>No. SJ Out</th><th>Pelanggan / Supplier</th><th>PO</th><th>Roll</th><th>Nilai</th><th>Oleh</th><th>Lampiran</th><th></th></tr>'+hs.map(function(d){return '<tr><td>'+esc(d.id)+edTag(d)+'</td><td>'+esc((d.w||'').split(',')[0])+'</td><td>'+(d.type==='cust'?'Pelanggan':'Supplier')+'</td><td>'+esc(d.sjk||'-')+'</td><td>'+esc(d.party||'-')+'</td><td>'+esc(d.po||'-')+'</td><td>'+d.lines.length+'</td><td>'+(d.type==='cust'?rp(d.total):'-')+'</td><td>'+esc(nm(d.by))+'</td><td>'+lampBtn(d)+'</td><td style="white-space:nowrap"><button class="btn g" style="margin:0 4px 0 0" onclick="retDoc(\''+d.id+'\')">Nota</button><button class="btn g" style="margin:0" onclick="uedOpen(\'ret\',\''+escJs(d.id)+'\')">Edit</button></td></tr>'}).join('')+'</table></div><div id="hse_ret" class="empty" style="display:none">Tidak ada data riwayat yang cocok.</div></div>';
  return h;
 }
 
