@@ -732,7 +732,7 @@ function mpSync(){
  if($('mp_ket'))MP.ket=v('mp_ket');
  if($('mp_nk')){
   MP.nw.kode=v('mp_nc');MP.nw.kain=v('mp_nk');if($('mp_nw'))MP.nw.warna=v('mp_nw');MP.nw.lot=v('mp_nl');
-  MP.nw.pcs=v('mp_np');MP.nw.qty=v('mp_nq');MP.nw.u=v('mp_nu')||'Yard';
+  MP.nw.pcs=v('mp_np');if($('mp_nq'))MP.nw.qty=v('mp_nq');MP.nw.u=v('mp_nu')||'Yard';
  }
  Object.keys(MP.ed).forEach(function(id){
   var e=MP.ed[id];
@@ -779,10 +779,9 @@ async function mpAddNew(){
  if(!hasRole('rak'))return deny('rak');
  mpSync();nosync=true;
  var rk=MP.rak,err=rackErr(rk);if(err)return say(err,1);
- var nw=MP.nw,kain=String(nw.kain||'').trim(),pcs=+nw.pcs,qty=+nw.qty,u=nw.u||'Yard';
+ var nw=MP.nw,kain=String(nw.kain||'').trim(),pcs=+nw.pcs,qty=parseFloat(nw.qty)||0,u=nw.u||'Yard';
  if(!kain)return say('Nama barang wajib diisi.',1);
  if(!(pcs>=1)||(pcs%1!==0))return say('Qty PCS harus bilangan bulat 1 atau lebih.',1);
- if(!(qty>0))return say('Total Qty harus lebih dari 0.',1);
  kain=matchKain(kain);
  var dummy={kode:nw.kode||'',kain:kain,warna:nw.warna||''};
  if(!capOK(rk,[dummy]))return say('Rak '+rk+' sudah penuh ('+CAP+' jenis kain).',1);
@@ -798,7 +797,7 @@ async function mpAddNew(){
   logAdd('Mapping: tambah barang',r,{po:'Mapping',pl:MP.ket||rk,no:'MAPPING'});
  });
  MP.nw={kode:'',kain:'',warna:'',lot:'',pcs:'1',qty:'',u:u};
- say(pcs+' PCS ('+fmt(qty)+' '+u+') '+lb(dummy)+' ditambahkan ke rak '+rk+'.');
+ say(pcs+' PCS '+(qty>0?'('+fmt(qty)+' '+u+') ':'')+lb(dummy)+' ditambahkan ke rak '+rk+'.');
 }
 function mpSave(){
  if(!hasRole('rak'))return deny('rak');
@@ -812,7 +811,7 @@ function mpSave(){
   var re=rackErr(nr);if(re){bad=bad||('Roll '+r.id+': '+re);return}
   if(r.st==='instock'){
    var nm2=parseFloat(e.m);
-   if(!e.kain.trim()||!(nm2>0)){bad=bad||('Roll '+r.id+': nama barang dan qty (> 0) wajib diisi.');return}
+   if(!e.kain.trim()||!(nm2>=0)){bad=bad||('Roll '+r.id+': nama barang wajib diisi dan qty tidak boleh negatif.');return}
   }
   var changed=[];
   if(nr!==r.rak)changed.push('rak '+r.rak+'->'+nr);
@@ -858,7 +857,7 @@ function mpCard(){
    h+='<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0"><label style="flex:1;min-width:220px">Tambah roll menunggu ke rak '+esc(MP.rak)+'<select id="mp_add"><option value="">-- Pilih roll menunggu --</option>'+recv.map(function(r){return '<option value="'+r.id+'">'+r.id+' | '+esc(lb(r))+' ('+r.m+' '+U(r)+')</option>'}).join('')+'</select></label><button class="btn g" style="margin:0" onclick="mpAddRecv()">+ Masukkan ke rak</button></div>';
   }
   h+=mbDatalists()+'<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
-  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b>'+mbMapPickBox()+'<div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" list="dl_kc" oninput="mbFillMap(\'n\',\'c\')" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" oninput="mbFillMap(\'n\',\'k\')" value="'+esc(MP.nw.kain)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Total Qty<input id="mp_nq" type="number" min="0.01" step="any" value="'+esc(MP.nw.qty)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
+  h+='<div class="card" style="background:var(--bg);margin:10px 0"><b>+ Tambahkan barang / PCS ke rak '+esc(MP.rak)+'</b>'+mbMapPickBox()+'<div class="grid" style="margin-top:6px"><label>Kode Barang<input id="mp_nc" list="dl_kc" oninput="mbFillMap(\'n\',\'c\')" value="'+esc(MP.nw.kode)+'"></label><label>Nama Barang (wajib)<input id="mp_nk" list="dl_km" oninput="mbFillMap(\'n\',\'k\')" value="'+esc(MP.nw.kain)+'"></label><label>Lot<input id="mp_nl" value="'+esc(MP.nw.lot)+'"></label><label>Qty PCS (roll)<input id="mp_np" type="number" min="1" value="'+esc(MP.nw.pcs)+'"></label><label>Satuan<select id="mp_nu">'+['Yard','Meter','Kg'].map(function(u){return '<option'+(u===MP.nw.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></label></div><button class="btn" onclick="mpAddNew()">+ Tambahkan ke rak '+esc(MP.rak)+'</button></div>';
   if(!rs.length)h+='<div class="empty" style="margin-top:8px">Rak '+esc(MP.rak)+' masih kosong.</div>';
   else{
    h+='<div class="tw" style="margin-top:8px;max-height:380px;overflow-y:auto"><table style="min-width:860px"><tr><th>Roll</th><th>Kode</th><th>Nama Barang</th><th>Lot</th><th>Qty</th><th>Satuan</th><th>Rak</th><th>Status</th><th></th></tr>'+rs.map(function(r){
