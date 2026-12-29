@@ -37,6 +37,7 @@ create table if not exists public.wms_store (
 );
 
 create index if not exists wms_store_collection_idx on public.wms_store (collection);
+create index if not exists wms_store_collection_updated_idx on public.wms_store (collection, updated_at desc, id desc);
 
 -- 5. Kunci penomoran atomik (IN, INV, SJK, OPN, RTR, SO)
 create table if not exists public.wms_locks (
@@ -85,10 +86,135 @@ as $$
   )
 $$;
 
+create or replace function public.wms_can_write()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.wms_staff s
+    where s.id = (select auth.uid())
+      and (
+        s.is_admin
+        or exists (select 1 from unnest(s.roles) as r(role) where r.role <> 'backup')
+      )
+  )
+$$;
+
+create or replace function public.wms_has_role(p_roles text[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.wms_staff s
+    where s.id = (select auth.uid())
+      and (
+        s.is_admin
+        or (s.roles && p_roles)
+      )
+  )
+$$;
+
 revoke all on function public.wms_is_admin() from public, anon;
 revoke all on function public.wms_is_approved() from public, anon;
+revoke all on function public.wms_can_write() from public, anon;
+revoke all on function public.wms_has_role(text[]) from public, anon;
 grant execute on function public.wms_is_admin() to authenticated;
 grant execute on function public.wms_is_approved() to authenticated;
+grant execute on function public.wms_can_write() to authenticated;
+grant execute on function public.wms_has_role(text[]) to authenticated;
+
+-- Fungsi PIN keamanan edit Inbound (hash disimpan & diverifikasi di server, tidak terbaca non-admin)
+create or replace function public.wms_inbound_pin_hash(p_pin text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select encode(pg_catalog.sha256(pg_catalog.convert_to('wms-in-sec:' || coalesce(p_pin, ''), 'UTF8')), 'hex')
+$$;
+
+create or replace function public.wms_has_inbound_pin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.wms_has_role(array['inbound']) and exists (
+    select 1
+    from public.wms_store
+    where collection = 'config'
+      and id = 'security'
+      and coalesce(data->>'hash', '') <> ''
+  )
+$$;
+
+create or replace function public.wms_verify_inbound_pin(p_pin text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when not public.wms_has_role(array['inbound']) then false
+    else coalesce((
+      select (data->>'hash') = public.wms_inbound_pin_hash(p_pin)
+      from public.wms_store
+      where collection = 'config'
+        and id = 'security'
+      limit 1
+    ), false)
+  end
+$$;
+
+create or replace function public.wms_set_inbound_pin(p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_doc jsonb;
+begin
+  if not public.wms_is_admin() then
+    raise exception 'permission_denied' using errcode = '42501';
+  end if;
+  if length(coalesce(trim(p_pin), '')) < 4 then
+    raise exception 'PIN minimal 4 karakter' using errcode = '22023';
+  end if;
+
+  v_doc := jsonb_build_object(
+    'hash', public.wms_inbound_pin_hash(trim(p_pin)),
+    'updatedAt', to_char(now() at time zone 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI'),
+    'by', (select auth.uid())::text
+  );
+
+  insert into public.wms_store (collection, id, data)
+  values ('config', 'security', v_doc)
+  on conflict (collection, id) do update
+    set data = excluded.data,
+        updated_at = now();
+
+  return jsonb_build_object('configured', true, 'updatedAt', v_doc->>'updatedAt');
+end;
+$$;
+
+revoke all on function public.wms_inbound_pin_hash(text) from public, anon, authenticated;
+revoke all on function public.wms_has_inbound_pin() from public, anon;
+revoke all on function public.wms_verify_inbound_pin(text) from public, anon;
+revoke all on function public.wms_set_inbound_pin(text) from public, anon;
+grant execute on function public.wms_has_inbound_pin() to authenticated;
+grant execute on function public.wms_verify_inbound_pin(text) to authenticated;
+grant execute on function public.wms_set_inbound_pin(text) to authenticated;
 
 -- Fungsi kunci penomoran atomik
 create or replace function public.wms_try_lock(p_name text, p_holder text, p_ttl_ms integer default 3000)
@@ -102,7 +228,7 @@ declare
   v_exp timestamptz := v_now + (greatest(p_ttl_ms, 500) || ' milliseconds')::interval;
   v_holder text;
 begin
-  if not public.wms_is_approved() then
+  if not public.wms_can_write() then
     raise exception 'permission_denied' using errcode = '42501';
   end if;
 
@@ -252,18 +378,34 @@ create policy "WMS regreq delete"
   on public.wms_regreq for delete to authenticated
   using ((select auth.uid()) = id or (select public.wms_is_admin()));
 
--- RLS: wms_store
+-- RLS: wms_store (pembatasan per peran divisi + config/security khusus Admin + log append-only)
 drop policy if exists "WMS store read" on public.wms_store;
 create policy "WMS store read"
   on public.wms_store for select to authenticated
-  using ((select public.wms_is_approved()));
+  using (
+    (select public.wms_is_admin())
+    or (
+      (select public.wms_is_approved())
+      and not (collection = 'config' and id = 'security')
+    )
+  );
 
 drop policy if exists "WMS store insert" on public.wms_store;
 create policy "WMS store insert"
   on public.wms_store for insert to authenticated
   with check (
     (select public.wms_is_admin())
-    or ((select public.wms_is_approved()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection in ('log','meta'))
+      )
+    )
   );
 
 drop policy if exists "WMS store update" on public.wms_store;
@@ -271,11 +413,31 @@ create policy "WMS store update"
   on public.wms_store for update to authenticated
   using (
     (select public.wms_is_admin())
-    or ((select public.wms_is_approved()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','picker','checker','muat','opname','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker','checker','invoice','muat'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection = 'meta')
+      )
+    )
   )
   with check (
     (select public.wms_is_admin())
-    or ((select public.wms_is_approved()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','picker','checker','muat','opname','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker','checker','invoice','muat'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection = 'meta')
+      )
+    )
   );
 
 drop policy if exists "WMS store delete" on public.wms_store;

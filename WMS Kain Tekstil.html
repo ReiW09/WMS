@@ -94,31 +94,43 @@ td input,td select{margin-top:0;padding:6px 8px;font-size:13.5px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-in:#f5d13a;--ct-in:#2b2300;--c-rak:#43b774;--ct-rak:#05220f;--c-pick:#6cc4f5;--ct-pick:#04263b;--c-chk:#9aa5ab;--ct-chk:#121817;--c-pay:#b98450;--ct-pay:#1b1105;--c-load:#f59a3d;--ct-load:#2b1600;--c-ret:#ef6a6a;--ct-ret:#2a0707;}}
 :root[data-theme="dark"]{--c-in:#f5d13a;--ct-in:#2b2300;--c-rak:#43b774;--ct-rak:#05220f;--c-pick:#6cc4f5;--ct-pick:#04263b;--c-chk:#9aa5ab;--ct-chk:#121817;--c-pay:#b98450;--ct-pay:#1b1105;--c-load:#f59a3d;--ct-load:#2b1600;--c-ret:#ef6a6a;--ct-ret:#2a0707;}
 :root[data-t="in"]{--ac:var(--c-in);--act:var(--ct-in)}
-nav button.t-in{box-shadow:inset 0 -4px 0 var(--c-in);background:var(--sf);background:color-mix(in srgb,var(--c-in) 14%,var(--sf))}
-nav button.t-in[aria-selected="true"]{background:var(--c-in);color:var(--ct-in);border-color:var(--c-in);box-shadow:none}
+nav button.t-in{--tc:var(--c-in);--tct:var(--ct-in)}
 :root[data-t="rak"]{--ac:var(--c-rak);--act:var(--ct-rak)}
-nav button.t-rak{box-shadow:inset 0 -4px 0 var(--c-rak);background:var(--sf);background:color-mix(in srgb,var(--c-rak) 14%,var(--sf))}
-nav button.t-rak[aria-selected="true"]{background:var(--c-rak);color:var(--ct-rak);border-color:var(--c-rak);box-shadow:none}
+nav button.t-rak{--tc:var(--c-rak);--tct:var(--ct-rak)}
 :root[data-t="pick"]{--ac:var(--c-pick);--act:var(--ct-pick)}
-nav button.t-pick{box-shadow:inset 0 -4px 0 var(--c-pick);background:var(--sf);background:color-mix(in srgb,var(--c-pick) 14%,var(--sf))}
-nav button.t-pick[aria-selected="true"]{background:var(--c-pick);color:var(--ct-pick);border-color:var(--c-pick);box-shadow:none}
+nav button.t-pick{--tc:var(--c-pick);--tct:var(--ct-pick)}
 :root[data-t="chk"]{--ac:var(--c-chk);--act:var(--ct-chk)}
-nav button.t-chk{box-shadow:inset 0 -4px 0 var(--c-chk);background:var(--sf);background:color-mix(in srgb,var(--c-chk) 14%,var(--sf))}
-nav button.t-chk[aria-selected="true"]{background:var(--c-chk);color:var(--ct-chk);border-color:var(--c-chk);box-shadow:none}
+nav button.t-chk{--tc:var(--c-chk);--tct:var(--ct-chk)}
 :root[data-t="pay"]{--ac:var(--c-pay);--act:var(--ct-pay)}
-nav button.t-pay{box-shadow:inset 0 -4px 0 var(--c-pay);background:var(--sf);background:color-mix(in srgb,var(--c-pay) 14%,var(--sf))}
-nav button.t-pay[aria-selected="true"]{background:var(--c-pay);color:var(--ct-pay);border-color:var(--c-pay);box-shadow:none}
+nav button.t-pay{--tc:var(--c-pay);--tct:var(--ct-pay)}
 :root[data-t="load"]{--ac:var(--c-load);--act:var(--ct-load)}
-nav button.t-load{box-shadow:inset 0 -4px 0 var(--c-load);background:var(--sf);background:color-mix(in srgb,var(--c-load) 14%,var(--sf))}
-nav button.t-load[aria-selected="true"]{background:var(--c-load);color:var(--ct-load);border-color:var(--c-load);box-shadow:none}
+nav button.t-load{--tc:var(--c-load);--tct:var(--ct-load)}
 :root[data-t="ret"]{--ac:var(--c-ret);--act:var(--ct-ret)}
-nav button.t-ret{box-shadow:inset 0 -4px 0 var(--c-ret);background:var(--sf);background:color-mix(in srgb,var(--c-ret) 14%,var(--sf))}
-nav button.t-ret[aria-selected="true"]{background:var(--c-ret);color:var(--ct-ret);border-color:var(--c-ret);box-shadow:none}
+nav button.t-ret{--tc:var(--c-ret);--tct:var(--ct-ret)}
 #app::before{content:"";display:block;height:6px;border-radius:3px;background:var(--ac);margin:4px 0 10px}
 @media print{#app::before{display:none}}
 
-nav{flex-wrap:wrap;overflow:visible;row-gap:6px}
-.nsep{flex:none;width:1px;align-self:stretch;background:var(--bd);margin:4px 4px;border-radius:2px}
+nav{display:block;padding:12px 20px 6px;max-width:1200px;margin:0 auto;overflow:visible}
+.nav-panel{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:10px}
+.nav-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
+.nav-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.nav-group.nav-flow{padding-top:10px;border-top:1px solid var(--bd)}
+.nav-label{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mu);line-height:1;padding-left:2px}
+.nav-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+nav button{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:7px 12px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:500;line-height:1.25;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+nav button:hover{border-color:var(--tc,var(--ac));background:color-mix(in srgb,var(--tc,var(--ac)) 10%,var(--sf))}
+nav button[aria-selected="true"]{background:var(--tc,var(--ac));color:var(--tct,var(--act));border-color:var(--tc,var(--ac));font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.nav-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;font-size:11.5px;font-weight:700;line-height:1;background:var(--tc,var(--ac));color:var(--tct,var(--act));flex:none}
+nav button[aria-selected="true"] .nav-num{background:color-mix(in srgb,var(--tct,var(--act)) 20%,transparent);color:var(--tct,var(--act));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tct,var(--act)) 35%,transparent)}
+.nav-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--er);color:#fff;font-size:11px;font-weight:700;line-height:1}
+nav button[aria-selected="true"] .nav-badge{background:var(--tct,var(--act));color:var(--tc,var(--ac))}
+.nav-flow .nav-items{gap:6px}
+@media (max-width:720px){
+ nav{padding:10px 14px 4px}
+ .nav-panel{padding:10px 12px;gap:10px}
+ .nav-top{flex-direction:column;gap:10px}
+ nav button{padding:7px 10px;font-size:13px}
+}
 details.sec{margin:16px 0 6px}
 details.sec>summary{cursor:pointer;font:700 15.5px/1.3 Georgia,"Times New Roman",serif;padding:10px 14px;list-style:none;display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;transition:border-color .15s,background .15s}
 details.sec>summary:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ch) 45%,var(--sf))}
@@ -218,7 +230,24 @@ function hsqFilter(k){
  }
  var em=$('hse_'+k);if(em)em.style.display=n?'none':'';
 }
-function tabs(){$('nav').innerHTML=TABS.filter(function(t){return tabOK(t[0])}).map(function(t){return (t[0]==='in'||t[0]==='lbl'?'<span class="nsep" aria-hidden="true"></span>':'')+'<button class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]==='users'&&pendingReq()?' ('+pendingReq()+')':'')+'</button>'}).join('')}
+function tabs(){
+ var btn=function(t){
+  var m=t[1].match(/^(\d+)\.\s*(.+)$/),lbl=m?'<span class="nav-num">'+m[1]+'</span><span>'+esc(m[2])+'</span>':'<span>'+esc(t[1])+'</span>';
+  var pr=t[0]==='users'?pendingReq():0;
+  return '<button type="button" class="t-'+t[0]+'" role="tab" aria-selected="'+(t[0]===tab)+'" onclick="go(\''+t[0]+'\')">'+lbl+(pr?'<span class="nav-badge" aria-label="'+pr+' permintaan menunggu">'+pr+'</span>':'')+'</button>';
+ };
+ var grp=function(id,title,cls){
+  var items=TABS.filter(function(t){return id.indexOf(t[0])>-1&&tabOK(t[0])});
+  if(!items.length)return '';
+  return '<div class="nav-group'+(cls?' '+cls:'')+'"><span class="nav-label">'+title+'</span><div class="nav-items">'+items.map(btn).join('')+'</div></div>';
+ };
+ var gMain=grp(['dash'],'Utama');
+ var gAdmin=grp(['lbl','opn','rpt','users'],'Alat &amp; Admin');
+ var gFlow=grp(['in','rak','pick','chk','pay','load','ret'],'Alur Gudang (1–7)','nav-flow');
+ var top=(gMain||gAdmin)?'<div class="nav-top">'+gMain+gAdmin+'</div>':'';
+ var flow=(!top&&gFlow)?gFlow.replace('nav-flow"','nav-flow" style="border-top:0;padding-top:0"'):gFlow;
+ $('nav').innerHTML='<div class="nav-panel">'+top+flow+'</div>';
+}
 function go(t){if(!tabOK(t))return;tab=t;note=null;render()}
 function render(){
  if(!nosync){syncDraft();chkSync();edSync();inEdSync();mpSync();rksSync();ofSync();opSync();coSync();zlSync();mvSync();rkSync();actSync();retSync();rgSync();pkSync();splSync();dgSync();mbSync()}nosync=false;
@@ -312,13 +341,20 @@ async function secHash(pin){
 function secForm(){
  if(!isAdmin())return '';
  var sc=secGet();
- return '<h2 class="sec">Kode keamanan edit Inbound (Admin)</h2><div class="card"><p class="hint">Staf Inbound wajib memasukkan kode keamanan ini setiap kali mengedit data SJ untuk mencegah kesalahan atau perubahan tanpa izin Admin. Status: <b>'+(sc&&sc.hash?'Sudah diatur'+(sc.updatedAt?' ('+esc(sc.updatedAt)+')':''):'Belum diatur')+'</b>.</p><div class="grid"><label>Kode keamanan baru (min. 4 karakter)<input id="sc_p1" type="password" autocomplete="new-password"></label><label>Ulangi kode keamanan<input id="sc_p2" type="password" autocomplete="new-password"></label></div><button class="btn" onclick="secSave()">Simpan kode keamanan</button></div>';
+ return '<h2 class="sec">Kode keamanan edit Inbound (Admin)</h2><div class="card"><p class="hint">Staf Inbound wajib memasukkan kode keamanan ini setiap kali mengedit data SJ untuk mencegah kesalahan atau perubahan tanpa izin Admin. Status: <b>'+(sc&&(sc.hash||sc.configured)?'Sudah diatur'+(sc.updatedAt?' ('+esc(sc.updatedAt)+')':''):'Belum diatur')+'</b>.</p><div class="grid"><label>Kode keamanan baru (min. 4 karakter)<input id="sc_p1" type="password" autocomplete="new-password"></label><label>Ulangi kode keamanan<input id="sc_p2" type="password" autocomplete="new-password"></label></div><button class="btn" onclick="secSave()">Simpan kode keamanan</button></div>';
 }
 async function secSave(){
  if(!isAdmin())return deny('admin');
  var p1=v('sc_p1'),p2=v('sc_p2');nosync=true;
  if(p1.length<4)return say('Kode keamanan minimal 4 karakter.',1);
  if(p1!==p2)return say('Ulangi kode keamanan tidak cocok.',1);
+ if(SH&&window.WMS_BACKEND&&window.WMS_BACKEND.security){
+  try{
+   var res=await window.WMS_BACKEND.security.setPin(p1);
+   SEC={configured:true,updatedAt:(res&&res.updatedAt)||new Date().toLocaleString('id-ID'),by:UID};
+  }catch(e){return say('Gagal menyimpan kode keamanan: '+((e&&e.code)||(e&&e.message)),1)}
+  return say('Kode keamanan edit Inbound berhasil disimpan.');
+ }
  var obj={hash:await secHash(p1),updatedAt:new Date().toLocaleString('id-ID'),by:UID};
  if(SH){
   try{await DBX.doc('config/security').set(obj)}catch(e){return say('Gagal menyimpan kode keamanan: '+((e&&e.code)||(e&&e.message)),1)}
@@ -369,7 +405,7 @@ function inEditView(){
  var s=sjOf(INED.no);if(!s){INED.no='';return '<div class="empty">SJ tidak ditemukan.</div>'}
  var cek=(s.status==='cek'),sc=secGet();
  var h='<h2>Edit SJ Inbound: '+esc(s.no)+'</h2><p class="hint">'+(cek?'SJ belum diterima (menunggu cek fisik). Semua kolom item dapat diubah.':'SJ sudah diterima (No. IN: '+esc(s.inNo||'-')+'). Perubahan metadata barang otomatis memperbarui data roll terkait. Qty hanya bisa diubah jika seluruh roll item masih di gudang (belum dipakai order).')+' Setiap penyimpanan wajib menyertakan <b>alasan perubahan</b> dan <b>kode keamanan dari Admin</b>.</p>';
- if(!(sc&&sc.hash))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengatur kode keamanan di bagian bawah tab Inbound terlebih dulu.</div>';
+ if(!(sc&&(sc.hash||sc.configured)))h+='<div class="msg e">Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengatur kode keamanan di bagian bawah tab Inbound terlebih dulu.</div>';
  h+='<div class="card"><div class="grid"><label>No. SJ<input value="'+esc(s.no)+'" disabled></label><label>Supplier<input id="ie_sup" value="'+esc(INED.sup)+'"></label></div>';
  if(cek)h+=mbPickBox('ie');
  h+=mbDatalists()+'<datalist id="dl_k">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist><div class="tw" style="margin-top:8px"><table style="min-width:820px"><tr><th>#</th><th>Kode Barang</th><th>Nama Barang</th><th>Lot</th><th>Qty Roll</th><th>Qty</th><th>Satuan</th><th></th></tr>'+INED.items.map(function(it,i){
@@ -386,10 +422,15 @@ async function inEditSave(){
  inEdSync();nosync=true;
  var s=sjOf(INED.no);if(!s)return say('SJ tidak ditemukan.',1);
  var sc=secGet();
- if(!(sc&&sc.hash))return say('Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengaturnya di bagian bawah tab Inbound.',1);
+ var hasPin=!!(sc&&(sc.hash||sc.configured));
+ if(!hasPin)return say('Kode keamanan belum diatur oleh Admin. Hubungi Admin untuk mengaturnya di bagian bawah tab Inbound.',1);
  if(!INED.ket)return say('Alasan perubahan wajib diisi.',1);
  if(!INED.pin)return say('Kode keamanan Admin wajib diisi.',1);
- if(await secHash(INED.pin)!==sc.hash)return say('Kode keamanan Admin salah. Perubahan ditolak.',1);
+ if(SH&&window.WMS_BACKEND&&window.WMS_BACKEND.security){
+  var okPin=false;
+  try{okPin=await window.WMS_BACKEND.security.verifyPin(INED.pin)}catch(e){return say('Gagal memeriksa kode keamanan: '+((e&&e.code)||(e&&e.message)),1)}
+  if(!okPin)return say('Kode keamanan Admin salah. Perubahan ditolak.',1);
+ }else if(await secHash(INED.pin)!==sc.hash)return say('Kode keamanan Admin salah. Perubahan ditolak.',1);
  if(!INED.sup)return say('Supplier tidak boleh kosong.',1);
  var cek=(s.status==='cek'),newItems=[],bad=0,ch=[];
  INED.items.forEach(function(it){
@@ -2824,7 +2865,11 @@ async function initShared(){
   db.collection('staff').onSnapshot(function(sn){STAFF={};sn.docs.forEach(function(d){STAFF[d.id]=d.data()});ROLES=(STAFF[UID]&&STAFF[UID].roles)||[];setWho();scheduleRender()},er);
   db.doc('config/racks').onSnapshot(function(sn){RKC=sn.exists?sn.data():null;scheduleRender()},er);
   db.doc('config/company').onSnapshot(function(sn){CO=sn.exists?sn.data():{};scheduleRender()},er);
-  db.doc('config/security').onSnapshot(function(sn){SEC=sn.exists?sn.data():{};scheduleRender()},er);
+  if(isAdmin()){
+   db.doc('config/security').onSnapshot(function(sn){SEC=sn.exists?sn.data():{};scheduleRender()},er);
+  }else if(wb&&wb.security){
+   wb.security.hasPin().then(function(ok){SEC={configured:!!ok};scheduleRender()},function(){SEC={configured:false}});
+  }
   db.doc('config/master').onSnapshot(function(sn){MBD=sn.exists&&Array.isArray(sn.data().items)?sn.data().items:[];syncMasterKain();scheduleRender()},er);
   db.doc('meta/seq').onSnapshot(function(sn){if(!sn.exists)return;var m=sn.data();S.on=m.on||1000;S.n=m.n||0;S.seq=clone(m.seq||{});S.seqInv=clone(m.seqInv||{});S.seqSJK=clone(m.seqSJK||{});S.seqOP=clone(m.seqOP||{});S.seqRT=clone(m.seqRT||{});scheduleRender()},er);
   setMode(RO?'Mode bersama: hanya-baca (Anda tidak punya izin menyimpan)':'Mode bersama aktif. Data tersinkron otomatis antar pengguna.',RO);

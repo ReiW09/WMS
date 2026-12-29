@@ -313,17 +313,54 @@
     return row.data;
   }
 
+  var PAGE_SIZE = 1000;
+
   function fetchCollectionRows(coll, orderTsDesc, limitN) {
-    if (coll === 'staff') {
-      return sb.from('wms_staff').select('id, roles, is_admin');
+    var all = [];
+    var target = (limitN && limitN > 0) ? limitN : Infinity;
+
+    function buildQuery(from, to) {
+      if (coll === 'staff') {
+        return sb.from('wms_staff')
+          .select('id, roles, is_admin')
+          .order('id', { ascending: true })
+          .range(from, to);
+      }
+      if (coll === 'regreq') {
+        return sb.from('wms_regreq')
+          .select('id, roles, note, w, ts, st')
+          .order('id', { ascending: true })
+          .range(from, to);
+      }
+      var q = sb.from('wms_store')
+        .select('id, data')
+        .eq('collection', coll);
+      if (orderTsDesc) {
+        q = q.order('updated_at', { ascending: false }).order('id', { ascending: false });
+      } else {
+        q = q.order('id', { ascending: true });
+      }
+      return q.range(from, to);
     }
-    if (coll === 'regreq') {
-      return sb.from('wms_regreq').select('id, roles, note, w, ts, st');
+
+    function loadPage(offset) {
+      var remaining = target - all.length;
+      if (remaining <= 0) {
+        return Promise.resolve({ data: all, error: null });
+      }
+      var step = Math.min(PAGE_SIZE, remaining);
+      return buildQuery(offset, offset + step - 1).then(function (res) {
+        if (res.error) return { data: null, error: res.error };
+        var batch = res.data || [];
+        for (var i = 0; i < batch.length; i++) all.push(batch[i]);
+        if (batch.length < step || all.length >= target) {
+          return { data: all, error: null };
+        }
+        return loadPage(offset + batch.length);
+      });
     }
-    var q = sb.from('wms_store').select('id, data').eq('collection', coll);
-    if (orderTsDesc) q = q.order('updated_at', { ascending: false });
-    if (limitN) q = q.limit(limitN);
-    return q;
+
+    return loadPage(0);
   }
 
   function subscribeCollection(coll, orderTsDesc, limitN, cb, errCb) {
@@ -451,6 +488,15 @@
               st: obj.st || 'pending'
             }, { onConflict: 'id' }).then(function (res) {
               if (res.error) throw mapErr(res.error);
+            });
+          }
+          if (coll === 'log') {
+            return sb.from('wms_store').insert({
+              collection: coll,
+              id: docId,
+              data: obj
+            }).then(function (res) {
+              if (res.error && res.error.code !== '23505') throw mapErr(res.error);
             });
           }
           return sb.from('wms_store').upsert({
@@ -632,11 +678,33 @@
     loadUserMetaAndStart();
   }
 
+  var securityAdapter = {
+    hasPin: function () {
+      return sb.rpc('wms_has_inbound_pin').then(function (res) {
+        if (res.error) throw mapErr(res.error);
+        return !!res.data;
+      });
+    },
+    verifyPin: function (pin) {
+      return sb.rpc('wms_verify_inbound_pin', { p_pin: String(pin || '') }).then(function (res) {
+        if (res.error) throw mapErr(res.error);
+        return !!res.data;
+      });
+    },
+    setPin: function (pin) {
+      return sb.rpc('wms_set_inbound_pin', { p_pin: String(pin || '') }).then(function (res) {
+        if (res.error) throw mapErr(res.error);
+        return res.data || { configured: true };
+      });
+    }
+  };
+
   window.WMS_BACKEND = {
     hostedUnconfigured: false,
     db: dbAdapter,
     user: userAdapter,
     assets: assetsAdapter,
+    security: securityAdapter,
     downloads: browserDownloads,
     isAuthenticated: function () { return !!currentSession; },
     showAuth: renderAuthScreen

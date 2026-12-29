@@ -24,13 +24,23 @@ $$;
 revoke all on function public.wms_can_write() from public, anon;
 grant execute on function public.wms_can_write() to authenticated;
 
--- 2. Tulis data operasional: wajib punya izin menulis (akun backup ditolak)
+-- 2. Tulis data operasional: wajib punya izin menulis & sesuai peran divisi (akun backup ditolak)
 drop policy if exists "WMS store insert" on public.wms_store;
 create policy "WMS store insert"
   on public.wms_store for insert to authenticated
   with check (
     (select public.wms_is_admin())
-    or ((select public.wms_can_write()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection in ('log','meta'))
+      )
+    )
   );
 
 drop policy if exists "WMS store update" on public.wms_store;
@@ -38,11 +48,31 @@ create policy "WMS store update"
   on public.wms_store for update to authenticated
   using (
     (select public.wms_is_admin())
-    or ((select public.wms_can_write()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','picker','checker','muat','opname','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker','checker','invoice','muat'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection = 'meta')
+      )
+    )
   )
   with check (
     (select public.wms_is_admin())
-    or ((select public.wms_can_write()) and collection <> 'config')
+    or (
+      (select public.wms_can_write())
+      and (
+        (collection = 'sjs' and (select public.wms_has_role(array['inbound'])))
+        or (collection = 'rolls' and (select public.wms_has_role(array['inbound','rak','picker','checker','muat','opname','retur'])))
+        or (collection = 'orders' and (select public.wms_has_role(array['picker','checker','invoice','muat'])))
+        or (collection in ('opname','opscan') and (select public.wms_has_role(array['opname'])))
+        or (collection = 'retur' and (select public.wms_has_role(array['retur'])))
+        or (collection = 'meta')
+      )
+    )
   );
 
 -- 3. Upload file foto/PDF: wajib punya izin menulis
