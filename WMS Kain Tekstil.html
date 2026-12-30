@@ -2327,10 +2327,17 @@ function mbFillRow(pfx,i,src,lockQ){
  if(!ce||!ke)return;
  var m=null;
  if(src==='c')m=mbByKode(ce.value);
- else if(!ce.value.trim())m=mbFindUnique(ke.value,we?we.value:'');
+ else{
+  var curC=mbByKode(ce.value);
+  var stale=!!(curC&&curC.kain&&ke.value.trim()&&curC.kain.trim().toLowerCase()!==ke.value.trim().toLowerCase());
+  if(!ce.value.trim()||stale){
+   m=mbFindUnique(ke.value,we?we.value:'');
+   if(stale&&!m)ce.value='';
+  }
+ }
  if(m){
   if(src==='c'){if(m.kain)ke.value=m.kain;if(we&&m.warna)we.value=m.warna}
-  else{if(!ce.value.trim()&&m.kode)ce.value=m.kode;if(we&&!we.value.trim()&&m.warna)we.value=m.warna}
+  else{if(m.kode)ce.value=m.kode;if(we&&m.warna)we.value=m.warna}
   if(ue&&!lockQ&&m.u)ue.value=m.u;
  }
  if(pfx==='i')dgLive();
@@ -2340,10 +2347,17 @@ function mbFillMap(id,src){
  if(!ce||!ke)return;
  var m=null;
  if(src==='c')m=mbByKode(ce.value);
- else if(!ce.value.trim())m=mbFindUnique(ke.value,we?we.value:'');
+ else{
+  var curC=mbByKode(ce.value);
+  var stale=!!(curC&&curC.kain&&ke.value.trim()&&curC.kain.trim().toLowerCase()!==ke.value.trim().toLowerCase());
+  if(!ce.value.trim()||stale){
+   m=mbFindUnique(ke.value,we?we.value:'');
+   if(stale&&!m)ce.value='';
+  }
+ }
  if(!m)return;
  if(src==='c'){if(m.kain)ke.value=m.kain;if(we&&m.warna)we.value=m.warna}
- else{if(!ce.value.trim()&&m.kode)ce.value=m.kode;if(we&&!we.value.trim()&&m.warna)we.value=m.warna}
+ else{if(m.kode)ce.value=m.kode;if(we&&m.warna)we.value=m.warna}
  if(ue&&m.u)ue.value=m.u;
 }
 function mbOpenSec(){
