@@ -245,7 +245,7 @@ function tabs(){
  };
  var gMain=grp(['dash'],'Utama');
  var gAdmin=grp(['lbl','opn','rpt','users'],'Alat &amp; Admin');
- var gFlow=grp(['in','rak','po','pick','chk','pay','load','ret'],'Alur Gudang','nav-flow');
+ var gFlow=grp(['in','rak','po','pick','chk','pay','load','ret'],'Alur Gudang (1–8)','nav-flow');
  var top=(gMain||gAdmin)?'<div class="nav-top">'+gMain+gAdmin+'</div>':'';
  var flow=(!top&&gFlow)?gFlow.replace('nav-flow"','nav-flow" style="border-top:0;padding-top:0"'):gFlow;
  $('nav').innerHTML='<div class="nav-panel">'+top+flow+'</div>';
@@ -770,7 +770,7 @@ function rkDel(gid,n){
 }
 function vRak(){
  var gs=rakGroups();
- var h='<h2>Masuk rak dan pindah rak</h2><p class="hint">Roll baru dari Inbound ditempatkan lewat tabel di bawah atau dengan scanner. Roll yang sudah berada di rak bisa dipindah ke rak lain (scan, atau manual di bagian Pindah rak). Satu baris tabel mewakili satu item barang. Isi lokasi rak dan jumlah PCS yang ditempatkan. Jika PCS tidak muat atau tidak cukup di satu rak, klik + Rak lain untuk menaruh sisanya di rak berbeda. Format lokasi: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2; blok dan jumlah rak mengikuti tata letak gudang. Maksimal '+CAP+' jenis kain per lokasi.</p>';
+ var h='<h2>2. Mapping Rack</h2><p class="hint">Roll baru dari Inbound ditempatkan lewat tabel di bawah atau dengan scanner. Roll yang sudah berada di rak bisa dipindah ke rak lain (scan, atau manual di bagian Pindah rak). Satu baris tabel mewakili satu item barang. Isi lokasi rak dan jumlah PCS yang ditempatkan. Jika PCS tidak muat atau tidak cukup di satu rak, klik + Rak lain untuk menaruh sisanya di rak berbeda. Format lokasi: Blok-Baris-Level, misalnya A-01-1 atau A1-05-2; blok dan jumlah rak mengikuti tata letak gudang. Maksimal '+CAP+' jenis kain per lokasi.</p>';
  h+=rkDatalist();
  h+='<details class="sec" data-k="scan_rak"'+(DT['scan_rak']||SC.f?' open':'')+' style="margin:10px 0"><summary style="font-size:15px">Mode scanner</summary>'+scanPanel()+'</details>';
  if(!gs.length)return h+rakSearchCard()+'<div class="empty">Tidak ada roll yang menunggu penempatan.</div>'+mpCard()+mvManualCard()+rakMap()+blokMap()+mvHistory()+rackLayoutForm();
@@ -1031,7 +1031,7 @@ function uedTarget(kind,id){
  return null;
 }
 function uedRole(kind){return {rak:'rak',po:'picker',pick:'picker',pay:'invoice',load:'muat',ret:'retur',opn:'opname'}[kind]||'admin'}
-function uedTitle(kind){return {rak:'Roll (Masuk Rak)',po:'Purchase Order',pick:'Order (Picker)',pay:'Invoice',load:'Pengiriman (Muat)',ret:'Retur',opn:'Catatan Stock Opname'}[kind]||'Data'}
+function uedTitle(kind){return {rak:'Roll (Mapping Rack)',po:'Purchase Order',pick:'Order (Picking)',pay:'Adm Invoice',load:'Pengiriman (Loading)',ret:'Retur',opn:'Catatan Stock Opname'}[kind]||'Data'}
 function uedOpen(kind,id){
  var r=uedRole(kind);if(!hasRole(r))return deny(r);
  id=String(id||'').trim();
@@ -1236,7 +1236,7 @@ function chkCard(o){
  return h+'</div>';
 }
 function vChk(){
- var h='<h2>Order checker</h2><p class="hint">Cukup isi No. PO dan No. Packing List. Data roll, rak, lot, dan jumlah diambil otomatis dari hasil picker, tanpa input ulang. Gunakan Edit data hanya jika ada perubahan.</p>';
+ var h='<h2>5. Quality Control</h2><p class="hint">Cukup isi No. PO dan No. Packing List. Data roll, rak, lot, dan jumlah diambil otomatis dari hasil Picking, tanpa input ulang. Gunakan Edit data hanya jika ada perubahan.</p>';
  h+='<div class="card"><div class="grid"><label>No. PO<input id="c_po" value="'+esc(CHK.po)+'"></label><label>No. Packing List<input id="c_pl" value="'+esc(CHK.pl)+'"></label></div><button class="btn" onclick="chkFind()">Ambil data picker</button></div>';
  var o=CHK.open?ordOf(CHK.open):null;
  if(o)h+=chkCard(o);
@@ -1337,7 +1337,7 @@ function vPick(){
  var sv=stockVars();
  var pos=S.orders.filter(function(o){return o.st==='PO'}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
  var matchedPO=ofMatchPO(OF.po);
- var h='<h2>Picker</h2><p class="hint">Pilih atau ketik <b>No. PO</b> dari menu Purchase Order agar pelanggan, nama barang, PCS, dan satuan otomatis tertarik. 1 No. PO bisa memakai beberapa No. Packing List sekaligus.</p>';
+ var h='<h2>4. Picking</h2><p class="hint">Pilih atau ketik <b>No. PO</b> dari menu 3. Purchase Order agar pelanggan, nama barang, PCS, dan satuan otomatis tertarik. 1 No. PO bisa memakai beberapa No. Packing List sekaligus.</p>';
  h+='<datalist id="dl_po">'+pos.map(function(o){var pend=poItemsOf(o).filter(function(it){return !it.refOrder}).length;return '<option value="'+esc(o.po||'')+'">'+esc((o.cust||'')+' ('+pend+' item menunggu)')+'</option>'}).join('')+'</datalist>';
  h+='<datalist id="dl_sat"><option value="Yard"></option><option value="Meter"></option><option value="Kg"></option></datalist>';
  if(OFLAST){
@@ -1346,7 +1346,7 @@ function vPick(){
  if(OFDIFF&&OFDIFF.length){
   h+='<div class="card" style="border-left:5px solid var(--wr)"><b>Terdeteksi selisih / perbedaan dengan Purchase Order:</b><ul style="margin:6px 0 10px;padding-left:20px">'+OFDIFF.map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn g" style="margin:0" onclick="ofDiffEdit()">EDIT</button><button type="button" class="btn" style="margin:0" onclick="addOrder(true)">LANJUTKAN</button></div></div>';
  }
- h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" list="dl_po" oninput="ofPickPO(this.value)" placeholder="Pilih / ketik No. PO" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Jumlah Yard<input id="o_yd" type="number" min="0" step="any" placeholder="Opsional" value="'+esc(OF.yd||'')+'"></label><label>Satuan<input id="o_u" list="dl_sat" placeholder="Yard / Meter / Kg" value="'+esc(OF.u||'')+'"></label></div><div id="o_po_pick">'+ofPOPickHtml(matchedPO)+'</div>'+((!sv.length&&mbList().length)?'<p class="hint" style="margin-top:6px">Master barang berisi '+mbList().length+' item, namun stok di rak masih 0. Barang tampil di sini setelah diterima di 1. Inbound (SJ) dan ditempatkan ke rak di 2. Masuk Rak / Mapping.</p>':'')+'<button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
+ h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" list="dl_po" oninput="ofPickPO(this.value)" placeholder="Pilih / ketik No. PO" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Jumlah Yard<input id="o_yd" type="number" min="0" step="any" placeholder="Opsional" value="'+esc(OF.yd||'')+'"></label><label>Satuan<input id="o_u" list="dl_sat" placeholder="Yard / Meter / Kg" value="'+esc(OF.u||'')+'"></label></div><div id="o_po_pick">'+ofPOPickHtml(matchedPO)+'</div>'+((!sv.length&&mbList().length)?'<p class="hint" style="margin-top:6px">Master barang berisi '+mbList().length+' item, namun stok di rak masih 0. Barang tampil di sini setelah diterima di 1. Inbound dan ditempatkan ke rak di 2. Mapping Rack.</p>':'')+'<button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
  var a=S.orders.filter(function(o){return o.st==='Baru'});
  h+='<h2>Daftar pick (Picker)</h2>';
  h+='<datalist id="rkp">'+Object.keys(occ()).sort().map(function(k){return '<option value="'+k+'">'}).join('')+'</datalist>';
@@ -1358,7 +1358,6 @@ function vPick(){
 function rl(id){return S.rolls.filter(function(r){return r.id===id})[0]}
 function rollTbl(o){return '<div class="tw"><table><tr><th>Roll</th><th>Rak</th><th>Lot</th><th>Jumlah</th></tr>'+o.rolls.map(function(id){var r=rl(id);return '<tr><td>'+id+'</td><td>'+r.rak+'</td><td>'+esc(r.lot)+'</td><td>'+r.m+' '+U(r)+'</td></tr>'}).join('')+'</table></div><p class="hint">Total alokasi: '+fmt(tot(o))+' '+U(o)+'</p>'}
 function tot(o){return r2(o.rolls.reduce(function(a,id){var r=rl(id);return a+(r?r.m:0)},0))}
-var OF={};
 function ofSync(){
  if(!$('o_po'))return;
  OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),q:v('o_q'),v:v('o_v'),m:v('o_m'),yd:v('o_yd'),u:v('o_u'),fromPO:OF.fromPO||'',fromPOIdx:(OF.fromPOIdx!=null?OF.fromPOIdx:-1)};
@@ -1480,7 +1479,7 @@ function nextINV(){var d=new Date(),k=perKey(),n=((S.seqInv&&S.seqInv[k])||0)+1;
 function rp(n){return 'Rp '+fmt(Math.round(n))}
 function vPay(){
  if(IV.open)return vInvDoc();
- var h='<h2>Invoice</h2><p class="hint">Order yang sudah selesai dicek muncul otomatis dengan data PO, Packing List, nama barang, PCS, dan qty. Isi harga per satuan secara manual, lalu terbitkan invoice. Setelah invoice terbit, konfirmasi Payment atau COD agar order masuk ke tab Muat. Nomor invoice berikutnya: <b>'+nextINV()+'</b> (kembali ke 0001 tiap ganti bulan atau tahun).</p>';
+ var h='<h2>6. Adm Invoice</h2><p class="hint">Order yang sudah selesai dicek muncul otomatis dengan data PO, Packing List, nama barang, PCS, dan qty. Isi harga per satuan secara manual, lalu terbitkan invoice. Setelah invoice terbit, konfirmasi Payment atau COD agar order masuk ke tab 7. Loading. Nomor invoice berikutnya: <b>'+nextINV()+'</b> (kembali ke 0001 tiap ganti bulan atau tahun).</p>';
  var p=S.orders.filter(function(o){return o.st==='Menunggu Invoice'});
  h+=p.length?p.map(function(o){
   var q=tot(o),bu=ACT['bu_'+o.no]||BU(o),bq=r2(conv(q,U(o),bu)),cvb=(U(o)!=='Kg'),hv=(ACT['h_'+o.no]!=null?+ACT['h_'+o.no]:(o.harga||0))||0;
@@ -1627,7 +1626,7 @@ function mvRecap(){
 }
 function vLoad(){
  if(DV.k)return vDocView();
- var h='<h2>Muat kendaraan</h2><p class="hint">Hanya order dengan invoice yang sudah Payment atau COD yang muncul di sini. Pilih order yang dimuat, lalu isi data pengiriman.</p>';
+ var h='<h2>7. Loading</h2><p class="hint">Hanya order dengan invoice yang sudah Payment atau COD yang muncul di sini. Pilih order yang dimuat, lalu isi data pengiriman.</p>';
  var p=S.orders.filter(function(o){return o.st==='Siap Muat'});
  if(!p.length)h+='<div class="empty">Belum ada invoice berstatus Payment atau COD yang siap dimuat.</div>';
  else{
@@ -3090,7 +3089,7 @@ function vPo(){
  var curPO=POF.activeNo?ordOf(POF.activeNo):null;
  if(POF.activeNo&&(!curPO||curPO.st!=='PO')){POF.activeNo='';POF.askNext=false;curPO=null}
  var totPcs=POF.items.reduce(function(a,x){return a+(parseInt(x.pcs,10)||0)},0);
- var h='<h2>Purchase Order</h2><p class="hint">1 Purchase Order bisa berisi banyak nama barang untuk 1 No. PO yang sama. Setelah klik <b>Simpan Purchase Order</b>, pilih <b>Tambahkan nama barang</b> atau <b>Selesai</b>.</p>';
+ var h='<h2>3. Purchase Order</h2><p class="hint">1 Purchase Order bisa berisi banyak nama barang untuk 1 No. PO yang sama. Setelah klik <b>Simpan Purchase Order</b>, pilih <b>Tambahkan nama barang</b> atau <b>Selesai</b>.</p>';
  h+=mbDatalists()+'<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
  if(POF.askNext&&curPO){
   var cItems=poItemsOf(curPO),cTot=cItems.reduce(function(a,it){return a+(parseInt(it.pcs,10)||0)},0);
