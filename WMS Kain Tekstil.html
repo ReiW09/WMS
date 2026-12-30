@@ -1263,7 +1263,7 @@ function ofFilter(){
 function vPick(){
  var sv=stockVars();
  var h='<h2>Picker</h2><p class="hint">Isi No. PO dan No. Packing List, lalu sistem memilih roll dengan prinsip FIFO (stok tertua dulu). Picker wajib menentukan rak asal setiap pengambilan, dan stok rak tersebut otomatis berkurang.</p>';
- h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Alamat pelanggan (opsional)<input id="o_al" value="'+esc(OF.al||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div>'+((!sv.length&&mbList().length)?'<p class="hint" style="margin-top:6px">Master barang berisi '+mbList().length+' item, namun stok di rak masih 0. Barang tampil di sini setelah diterima di 1. Inbound (SJ) dan ditempatkan ke rak di 2. Masuk Rak / Mapping.</p>':'')+'<button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
+ h+='<div class="card"><b>Input pengambilan barang (picker)</b><div class="grid"><label>No. PO<input id="o_po" value="'+esc(OF.po||'')+'"></label><label>No. Packing List<input id="o_pl" value="'+esc(OF.pl||'')+'"></label><label>Pelanggan<input id="o_c" value="'+esc(OF.c||'')+'"></label><label>Cari barang (kode / nama / warna)<input id="o_q" oninput="ofFilter()" placeholder="Ketik untuk saring" value="'+esc(OF.q||'')+'"></label><label>Barang (stok tersedia)<select id="o_v">'+pickStockOpts(sv,OF.q)+'</select></label><label>Jumlah PCS (roll)<input id="o_m" type="number" min="1" step="1" value="'+esc(OF.m||'')+'"></label><label>Jumlah Yard<input id="o_yd" type="number" min="0" step="any" placeholder="Opsional" value="'+esc(OF.yd||'')+'"></label><label>Satuan pesanan<select id="o_u"><option value="">Sesuai satuan stok</option><option value="Meter"'+(OF.u==='Meter'?' selected':'')+'>Meter</option><option value="Yard"'+(OF.u==='Yard'?' selected':'')+'>Yard</option><option value="Kg"'+(OF.u==='Kg'?' selected':'')+'>Kg</option></select></label></div>'+((!sv.length&&mbList().length)?'<p class="hint" style="margin-top:6px">Master barang berisi '+mbList().length+' item, namun stok di rak masih 0. Barang tampil di sini setelah diterima di 1. Inbound (SJ) dan ditempatkan ke rak di 2. Masuk Rak / Mapping.</p>':'')+'<button class="btn" onclick="addOrder()">Simpan dan buat daftar pick</button></div>';
  var a=S.orders.filter(function(o){return o.st==='Baru'});
  h+='<h2>Daftar pick (Picker)</h2>';
  h+='<datalist id="rkp">'+Object.keys(occ()).sort().map(function(k){return '<option value="'+k+'">'}).join('')+'</datalist>';
@@ -1278,7 +1278,7 @@ function tot(o){return r2(o.rolls.reduce(function(a,id){var r=rl(id);return a+(r
 var OF={};
 function ofSync(){
  if(!$('o_po'))return;
- OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),al:v('o_al'),q:v('o_q'),v:v('o_v'),m:v('o_m'),u:v('o_u')};
+ OF={po:v('o_po'),pl:v('o_pl'),c:v('o_c'),q:v('o_q'),v:v('o_v'),m:v('o_m'),yd:v('o_yd'),u:v('o_u'),fromPO:OF.fromPO||'',fromPOIdx:(OF.fromPOIdx!=null?OF.fromPOIdx:-1)};
 }
 function pp(o){return 'PO: '+esc(o.po||'-')+' | Packing List: '+esc(o.pl||'-')}
 function logAdd(t,r,o){
@@ -1346,8 +1346,8 @@ function selRollsPcs(x,pcs){
 }
 async function addOrder(){if(!hasRole('picker'))return deny('picker');
  var sv=stockVars(),svIdx=v('o_v'),fromPO=OF.fromPO||'',fromPOIdx=(OF.fromPOIdx!=null?OF.fromPOIdx:-1);
- var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),al=v('o_al'),pcs=+v('o_m'),x=(svIdx!==''&&svIdx!=null)?sv[+svIdx]:null;
- OF={po:po,pl:pl,c:c,al:al,q:v('o_q'),m:v('o_m'),v:svIdx,u:v('o_u'),fromPO:fromPO,fromPOIdx:fromPOIdx};
+ var c=v('o_c'),po=v('o_po'),pl=v('o_pl'),pcs=+v('o_m'),yd=parseFloat(v('o_yd'))||0,x=(svIdx!==''&&svIdx!=null)?sv[+svIdx]:null;
+ OF={po:po,pl:pl,c:c,q:v('o_q'),m:v('o_m'),yd:v('o_yd'),v:svIdx,u:v('o_u'),fromPO:fromPO,fromPOIdx:fromPOIdx};
  if(!sv.length)return say('Belum ada stok di rak untuk dipesan.',1);
  if(!x)return say('Pilih barang yang tersedia dari daftar (kosongkan pencarian jika perlu).',1);
  if(!po||!pl||!c||!(pcs>=1)||(pcs%1!==0))return say('Isi No. PO, No. Packing List, pelanggan, dan jumlah PCS (bilangan bulat minimal 1).',1);
@@ -1362,7 +1362,7 @@ async function addOrder(){if(!hasRole('picker'))return deny('picker');
  if(sl.pick.length<pcs)return say('Stok berubah saat order dibuat (diambil pengguna lain). Coba lagi.',1);
  sl.pick.forEach(function(r){r.st='reserved';r.ord=no});
  var ms=sl.s,mq=r2(conv(ms,x.u,ru));
- S.orders.push({by:UID,no:no,po:po,pl:pl,cust:c,alamat:al,kode:x.kode,kain:x.kain,warna:x.warna,pcs:pcs,m:ms,mq:mq,mu:ru,bu:ru,u:x.u,harga:0,rolls:sl.pick.map(function(r){return r.id}),st:'Baru'});
+ S.orders.push({by:UID,no:no,po:po,pl:pl,cust:c,alamat:'',yard:yd,kode:x.kode,kain:x.kain,warna:x.warna,pcs:pcs,m:ms,mq:mq,mu:ru,bu:ru,u:x.u,harga:0,rolls:sl.pick.map(function(r){return r.id}),st:'Baru'});
  if(fromPO){
   var pRec=ordOf(fromPO);
   if(pRec&&pRec.st==='PO'){
@@ -2904,7 +2904,7 @@ function splApply(){
 }
 /* ===== Purchase Order (sebelum Picker, dukung multi-barang) ===== */
 var PO_MAX=30;
-var POF={cust:'',po:'',jam:'',items:[{kain:'',pcs:'',u:'Yard'}]};
+var POF={cust:'',po:'',jam:'',items:[{kain:'',pcs:'',u:'Yard'}],activeNo:'',askNext:false};
 function poNowTime(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function poItemsOf(o){
  if(o.items&&o.items.length)return o.items;
@@ -2934,7 +2934,8 @@ function poDelRow(i){
 async function poAdd(){
  if(!hasRole('picker'))return deny('picker');
  poSync();nosync=true;
- var cust=POF.cust,po=POF.po,jam=POF.jam||poNowTime();
+ var cur=POF.activeNo?ordOf(POF.activeNo):null;
+ var cust=cur?(cur.cust||''):POF.cust,po=cur?(cur.po||''):POF.po,jam=cur?(cur.jamPO||poNowTime()):(POF.jam||poNowTime());
  if(!cust||!po||!jam)return say('Isi Nama Customer, No. PO, dan Jam Turun PO.',1);
  var items=[],bad=0;
  POF.items.forEach(function(it){
@@ -2945,12 +2946,34 @@ async function poAdd(){
  });
  if(bad)return say('Periksa baris barang: Nama Barang dan PCS (bilangan bulat min. 1) wajib diisi.',1);
  if(!items.length)return say('Tambahkan minimal 1 barang ke dalam PO.',1);
+ var lastU=items[items.length-1].u||'Yard';
+ if(cur&&cur.st==='PO'){
+  var existing=poItemsOf(cur);
+  if(existing.length+items.length>PO_MAX)return say('Maksimal '+PO_MAX+' barang per PO.',1);
+  cur.items=existing.concat(items);
+  cur.pcs=cur.items.reduce(function(a,x){return a+(parseInt(x.pcs,10)||0)},0);
+  POF={cust:cur.cust,po:cur.po,jam:cur.jamPO,items:[{kain:'',pcs:'',u:lastU}],activeNo:cur.no,askNext:true};
+  return say(items.length+' barang ditambahkan ke PO '+cur.po+' (total '+cur.items.length+' barang). Pilih Tambahkan nama barang atau Selesai.');
+ }
  var totPcs=items.reduce(function(a,x){return a+x.pcs},0);
  var id;
  try{id='PO-'+await lockedSeq(function(q){q.on=(q.on||1000)+1;return q.on})}catch(e){return say('Gagal membuat nomor Purchase Order: '+e.message,1)}
  S.orders.push({by:UID,no:id,isPO:true,po:po,pl:'',cust:cust,kain:items[0].kain,pcs:totPcs,u:items[0].u,mu:items[0].u,bu:items[0].u,jamPO:jam,items:items,ts:Date.now(),w:new Date().toLocaleString('id-ID'),rolls:[],st:'PO'});
- POF={cust:'',po:'',jam:'',items:[{kain:'',pcs:'',u:items[items.length-1].u||'Yard'}]};
- say('Purchase Order '+po+' ('+cust+', '+items.length+' barang, total '+totPcs+' PCS) berhasil disimpan.');
+ POF={cust:cust,po:po,jam:jam,items:[{kain:'',pcs:'',u:lastU}],activeNo:id,askNext:true};
+ say('Purchase Order '+po+' ('+cust+') tersimpan. Pilih Tambahkan nama barang atau Selesai.');
+}
+function poContinue(){
+ var cur=POF.activeNo?ordOf(POF.activeNo):null;
+ if(!cur||cur.st!=='PO'){poFinish();return}
+ var lastU=POF.items&&POF.items.length?POF.items[0].u:'Yard';
+ POF={cust:cur.cust,po:cur.po,jam:cur.jamPO,items:[{kain:'',pcs:'',u:lastU}],activeNo:cur.no,askNext:false};
+ nosync=true;note=null;render();
+ setTimeout(function(){if($('po_k0'))$('po_k0').focus()},30);
+}
+function poFinish(){
+ POF={cust:'',po:'',jam:'',items:[{kain:'',pcs:'',u:'Yard'}],activeNo:'',askNext:false};
+ nosync=true;note=null;render();
+ setTimeout(function(){if($('po_cust'))$('po_cust').focus()},30);
 }
 function poToPick(no,idx){
  if(!hasRole('picker'))return deny('picker');
@@ -2970,19 +2993,32 @@ function poBatal(no){
 }
 function vPo(){
  var jm=POF.jam||poNowTime();
+ var curPO=POF.activeNo?ordOf(POF.activeNo):null;
+ if(POF.activeNo&&(!curPO||curPO.st!=='PO')){POF.activeNo='';POF.askNext=false;curPO=null}
  var totPcs=POF.items.reduce(function(a,x){return a+(parseInt(x.pcs,10)||0)},0);
- var h='<h2>Purchase Order</h2><p class="hint">1 Purchase Order bisa berisi banyak nama barang sekaligus (hingga '+PO_MAX+' baris). Klik <b>Kirim ke Picker</b> per barang agar masuk ke menu 3. Picker.</p>';
+ var h='<h2>Purchase Order</h2><p class="hint">1 Purchase Order bisa berisi banyak nama barang untuk 1 No. PO yang sama. Setelah klik <b>Simpan Purchase Order</b>, pilih <b>Tambahkan nama barang</b> atau <b>Selesai</b>.</p>';
  h+=mbDatalists()+'<datalist id="dl_km">'+KAIN.map(function(k){return '<option value="'+esc(k)+'">'}).join('')+'</datalist>';
- h+='<div class="card"><b>Input Purchase Order baru</b><div class="grid" style="margin-top:6px">';
- h+='<label>Nama Customer<input id="po_cust" value="'+esc(POF.cust)+'" placeholder="Nama customer"></label>';
- h+='<label>No. PO<input id="po_no" value="'+esc(POF.po)+'" placeholder="PO-001"></label>';
- h+='<label>Jam Turun PO<input id="po_jam" type="time" value="'+esc(jm)+'"></label>';
- h+='</div>';
- h+='<div class="tw" style="margin-top:10px"><table style="min-width:600px"><tr><th style="width:40px">#</th><th>Nama Barang</th><th style="width:110px">PCS</th><th style="width:120px">Satuan</th><th style="width:80px"></th></tr>'+POF.items.map(function(it,i){
-  return '<tr><td>'+(i+1)+'</td><td><input id="po_k'+i+'" list="dl_km" value="'+esc(it.kain)+'" placeholder="Nama barang"></td><td><input id="po_p'+i+'" type="number" min="1" step="1" value="'+esc(it.pcs)+'" placeholder="PCS"></td><td><select id="po_u'+i+'">'+['Yard','Kg','Meter'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></td><td>'+(POF.items.length>1?'<button class="btn s" style="margin:0;padding:5px 8px" onclick="poDelRow('+i+')">Hapus</button>':'')+'</td></tr>';
- }).join('')+'</table></div>';
- h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn g" style="margin:0" onclick="poAddRow()">+ Tambah baris barang</button><span class="hint" style="margin:0">Total: <b>'+POF.items.length+' baris</b>, <b>'+totPcs+' PCS</b></span></div>';
- h+='<button class="btn" onclick="poAdd()">Simpan Purchase Order</button></div>';
+ if(POF.askNext&&curPO){
+  var cItems=poItemsOf(curPO),cTot=cItems.reduce(function(a,it){return a+(parseInt(it.pcs,10)||0)},0);
+  h+='<div class="card" style="border-left:5px solid var(--c-po)"><b>Purchase Order '+esc(curPO.po)+' tersimpan</b><p class="hint" style="margin:4px 0 8px">Customer: <b>'+esc(curPO.cust)+'</b> | Jam Turun PO: <b>'+esc(curPO.jamPO||'-')+'</b> | Total: <b>'+cItems.length+' barang, '+cTot+' PCS</b></p>';
+  h+='<div class="tw"><table style="min-width:480px"><tr><th>#</th><th>Nama Barang</th><th>PCS</th><th>Satuan</th></tr>'+cItems.map(function(it,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(it.kain)+'</td><td>'+esc(it.pcs)+'</td><td>'+esc(it.u||'Yard')+'</td></tr>'}).join('')+'</table></div>';
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" style="margin:0" onclick="poContinue()">+ Tambahkan nama barang</button><button class="btn g" style="margin:0" onclick="poFinish()">Selesai (Input PO baru)</button></div></div>';
+ }else{
+  h+='<div class="card"><b>'+(curPO?'Tambah barang ke PO '+esc(curPO.po):'Input Purchase Order baru')+'</b><div class="grid" style="margin-top:6px">';
+  h+='<label>Nama Customer<input id="po_cust" value="'+esc(curPO?curPO.cust:POF.cust)+'" placeholder="Nama customer"'+(curPO?' disabled':'')+'></label>';
+  h+='<label>No. PO<input id="po_no" value="'+esc(curPO?curPO.po:POF.po)+'" placeholder="PO-001"'+(curPO?' disabled':'')+'></label>';
+  h+='<label>Jam Turun PO<input id="po_jam" type="time" value="'+esc(curPO?(curPO.jamPO||jm):jm)+'"'+(curPO?' disabled':'')+'></label>';
+  h+='</div>';
+  if(curPO){
+   var prev=poItemsOf(curPO);
+   h+='<div class="hint" style="margin:8px 0 0">Sudah tersimpan di PO ini: <b>'+prev.length+' barang</b> ('+prev.map(function(it){return esc(it.kain)+' '+it.pcs+' PCS'}).join(', ')+')</div>';
+  }
+  h+='<div class="tw" style="margin-top:10px"><table style="min-width:600px"><tr><th style="width:40px">#</th><th>Nama Barang</th><th style="width:110px">PCS</th><th style="width:120px">Satuan</th><th style="width:80px"></th></tr>'+POF.items.map(function(it,i){
+   return '<tr><td>'+(i+1)+'</td><td><input id="po_k'+i+'" list="dl_km" value="'+esc(it.kain)+'" placeholder="Nama barang"></td><td><input id="po_p'+i+'" type="number" min="1" step="1" value="'+esc(it.pcs)+'" placeholder="PCS"></td><td><select id="po_u'+i+'">'+['Yard','Kg','Meter'].map(function(u){return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></td><td>'+(POF.items.length>1?'<button class="btn s" style="margin:0;padding:5px 8px" onclick="poDelRow('+i+')">Hapus</button>':'')+'</td></tr>';
+  }).join('')+'</table></div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn g" style="margin:0" onclick="poAddRow()">+ Tambah baris barang</button><span class="hint" style="margin:0">Total input: <b>'+POF.items.length+' baris</b>, <b>'+totPcs+' PCS</b></span></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn" onclick="poAdd()">'+(curPO?'Simpan barang ke PO '+esc(curPO.po):'Simpan Purchase Order')+'</button>'+(curPO?'<button class="btn g" onclick="poFinish()">Selesai (Input PO baru)</button>':'')+'</div></div>';
+ }
  var act=S.orders.filter(function(o){return o.st==='PO'}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
  h+='<h2>Purchase Order menunggu Picker ('+act.length+')</h2>';
  if(!act.length)h+='<div class="empty">Belum ada Purchase Order yang menunggu diproses Picker.</div>';
