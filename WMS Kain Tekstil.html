@@ -183,7 +183,7 @@ syncThemeBtns();
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 var KAIN=['Cotton Combed 30s','Rayon Viscose','Polyester Drill','Denim 12oz','Linen Blend'];
-var TABS=[['dash','Ringkasan'],['in','1. Inbound (SJ)'],['rak','2. Masuk Rak'],['po','Purchase Order'],['pick','3. Picker'],['chk','4. Order Checker'],['pay','5. Invoice'],['load','6. Muat'],['ret','7. Retur'],['lbl','Label Roll'],['opn','Stock Opname'],['rpt','Laporan Excel'],['users','Pengguna']];
+var TABS=[['dash','Ringkasan'],['in','1. Inbound'],['rak','2. Mapping Rack'],['po','3. Purchase Order'],['pick','4. Picking'],['chk','5. Quality Control'],['pay','6. Adm Invoice'],['load','7. Loading'],['ret','8. Retur'],['lbl','Label Roll'],['opn','Stock Opname'],['rpt','Laporan Excel'],['users','Pengguna']];
 var tab='dash',note=null,S=load()||seed();
 function load(){try{return JSON.parse(localStorage.getItem('wms-kain-v1'))}catch(e){return null}}
 function save(){if(SH){persist();return}try{localStorage.setItem('wms-kain-v1',JSON.stringify(S))}catch(e){setMode('Gagal menyimpan ke perangkat (memori penuh): '+((e&&e.message)||'QuotaExceeded'),1)}}
@@ -3133,7 +3133,7 @@ function vPo(){
 }
 /* ===== Peran per divisi ===== */
 var US=null,EDT=false,ME='',ROLES=[],STAFF={},PN={},TRIEDP={};
-var RL=[['inbound','Inbound (SJ)'],['rak','Masuk Rak'],['picker','Picker'],['checker','Order Checker'],['invoice','Invoice'],['muat','Muat'],['opname','Stock Opname'],['laporan','Laporan Excel'],['retur','Retur']];
+var RL=[['inbound','Inbound'],['rak','Mapping Rack'],['picker','Purchase Order & Picking'],['checker','Quality Control'],['invoice','Adm Invoice'],['muat','Loading'],['opname','Stock Opname'],['laporan','Laporan Excel'],['retur','Retur']];
 var TROLE={in:'inbound',rak:'rak',po:'picker',pick:'picker',chk:'checker',pay:'invoice',load:'muat',opn:'opname',rpt:'laporan',ret:'retur'};
 function isAdmin(){return !SH||OWN||EDT}
 function hasRole(r){return isAdmin()||ROLES.indexOf(r)>-1}
