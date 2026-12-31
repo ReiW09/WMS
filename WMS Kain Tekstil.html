@@ -184,7 +184,10 @@ syncThemeBtns();
 <script>
 var KAIN=['Cotton Combed 30s','Rayon Viscose','Polyester Drill','Denim 12oz','Linen Blend'];
 var TABS=[['dash','Ringkasan'],['in','1. Inbound'],['rak','2. Mapping Rack'],['po','3. Purchase Order'],['pick','4. Picking'],['chk','5. Quality Control'],['pay','6. Adm Invoice'],['load','7. Loading'],['ret','8. Retur'],['lbl','Label Roll'],['opn','Stock Opname'],['rpt','Laporan Excel'],['users','Pengguna']];
-var tab='dash',note=null,S=load()||seed();
+var URLQ=(function(){try{return new URLSearchParams(location.search)}catch(e){return null}})();
+var INIT_TAB=(URLQ&&URLQ.get('tab'))||'';
+var SOLO=!!(URLQ&&URLQ.get('solo')==='1');
+var tab=TABS.some(function(t){return t[0]===INIT_TAB})?INIT_TAB:'dash',note=null,S=load()||seed();
 function load(){try{return JSON.parse(localStorage.getItem('wms-kain-v1'))}catch(e){return null}}
 function save(){if(SH){persist();return}try{localStorage.setItem('wms-kain-v1',JSON.stringify(S))}catch(e){setMode('Gagal menyimpan ke perangkat (memori penuh): '+((e&&e.message)||'QuotaExceeded'),1)}}
 function seed(){
@@ -233,6 +236,11 @@ function hsqFilter(k){
  var em=$('hse_'+k);if(em)em.style.display=n?'none':'';
 }
 function tabs(){
+ if(SOLO&&TABS.some(function(t){return t[0]===INIT_TAB})){
+  var tn=(TABS.filter(function(t){return t[0]===INIT_TAB})[0]||[])[1]||'';
+  $('nav').innerHTML='<div class="nav-panel" style="flex-direction:row;justify-content:space-between;align-items:center;padding:8px 14px"><span style="font-weight:700;font-size:14px">Halaman Divisi: '+esc(tn)+'</span>'+(isAdmin()?'<a href="./WMS%20Kain%20Tekstil.html" class="btn g" style="margin:0;padding:5px 10px;text-decoration:none;font-size:12.5px">Semua Menu</a>':'')+'</div>';
+  return;
+ }
  var btn=function(t){
   var m=t[1].match(/^(\d+)\.\s*(.+)$/),lbl=m?'<span class="nav-num">'+m[1]+'</span><span>'+esc(m[2])+'</span>':'<span>'+esc(t[1])+'</span>';
   var pr=t[0]==='users'?pendingReq():0;
@@ -3184,7 +3192,9 @@ async function refreshProfiles(){
  try{var ps=await US.profiles(L),ch=false;L.forEach(function(id){var q=ps[id];if(q&&q.name){PN[id]=q.name;ch=true}});if(ch)scheduleRender()}catch(e){}
 }
 function vUsers(){
+ var links=[['1. Inbound','inbound.html'],['2. Mapping Rack','mapping.html'],['3. Purchase Order','po.html'],['4. Picking','picking.html'],['5. Quality Control','qc.html'],['6. Adm Invoice','invoice.html'],['7. Loading','loading.html'],['8. Retur','retur.html'],['Stock Opname','opname.html']];
  var h='<h2>Pengguna dan peran</h2><p class="hint">Beri peran per divisi agar tiap orang hanya melihat tab tugasnya. Orang yang ditambahkan harus lebih dulu dibagikan aksesnya lewat menu Bagikan (Contributor). Editor dan pemilik otomatis menjadi admin dengan akses semua divisi.</p>';
+ h+='<h2 class="sec">Link halaman khusus per divisi</h2><div class="card tw"><p class="hint">Bagikan link berikut ke masing-masing tim agar langsung membuka halaman divisinya saja (tanpa tab divisi lain). Data tetap 100% tersinkron real-time.</p><table><tr><th>Divisi</th><th>Halaman</th><th></th></tr>'+links.map(function(x){return '<tr><td><b>'+esc(x[0])+'</b></td><td><code>'+esc(x[1])+'</code></td><td style="text-align:right"><a class="btn g" style="margin:0;padding:5px 10px;text-decoration:none" href="./'+esc(x[1])+'" target="_blank">Buka</a></td></tr>'}).join('')+'</table></div>';
  h+=rqList();
  h+='<h2>Tambah pengguna manual</h2>';
  h+='<div class="card"><label>Cari nama pengguna<input id="u_q" oninput="usSearch()" placeholder="Ketik nama"></label><div id="u_res"></div></div>';
